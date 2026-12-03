@@ -69,6 +69,7 @@
     if (el.classList.contains("cookie-settings")) {
       e.preventDefault();
       try { if (window.zaraz && typeof window.zaraz.showConsentModal === "function") window.zaraz.showConsentModal(); } catch (err) {}
+      setTimeout(function () { fitSoon(true); }, 100);
     }
     track("tap", { button: clip(nameOf(el)) });
   }, true);
@@ -122,6 +123,81 @@
     else if (shownAt == null) shownAt = performance.now();
   });
   window.addEventListener("pagehide", function () { if (shownAt != null || playAt != null) flush(); });
+
+  // ---- Zaraz's consent dialog: keep it inside the visible screen ---------------------------------
+  // On some phones the dialog was taller than the screen and its buttons sat under the browser's
+  // bottom address bar, out of reach (2026-12). Its markup is Zaraz's, so it is found by what we put in
+  // it: the link to the privacy policy in its text (/privacy/, /ja/privacy/) or its buttons. Then the
+  // outermost fixed box around it, and the box just inside that, are limited to the visible height
+  // (dvh, which leaves out the browser's bars; vh does not) and scroll inside.
+  // Zaraz dashboard → Consent → Consent modal text: keep the privacy link in both languages.
+  const CONSENT_BUTTON = /^(accept all|reject all|save my choices|すべて同意|すべて拒否|選択を保存)/i;
+  const VH = window.CSS && CSS.supports && CSS.supports("height", "100dvh") ? "dvh" : "vh";
+  const upOne = (n) => n.parentElement || (n.parentNode && n.parentNode.host) || null;
+  function consentMarks(root) {
+    const out = [];
+    root.querySelectorAll("a[href], button").forEach(function (el) {
+      if (el.tagName === "A") {
+        try { if (/^\/(ja\/)?privacy\/$/.test(new URL(el.href, document.baseURI).pathname)) out.push(el); } catch (e) {}
+      } else if (CONSENT_BUTTON.test((el.textContent || "").trim())) out.push(el);
+    });
+    root.querySelectorAll("*").forEach(function (el) { if (el.shadowRoot) out.push.apply(out, consentMarks(el.shadowRoot)); });
+    return out;
+  }
+  function fitConsent(root) {
+    try {
+      consentMarks(root).forEach(function (mark) {
+        // The outermost box with position: fixed around the mark (a modal <dialog> is fixed too);
+        // the page's own links (the footer) have none
+        let outer = null, inner = null;
+        for (let n = mark, below = null; n && n !== document.documentElement; below = n, n = upOne(n)) {
+          if (n.nodeType === 1 && getComputedStyle(n).position === "fixed") { outer = n; inner = below; }
+        }
+        if (!outer || outer.style.getPropertyPriority("max-height") === "important") return;
+        [[outer, "100" + VH], [inner, "calc(100" + VH + " - 16px)"]].forEach(function (p) {
+          const box = p[0];
+          if (!box || box === mark) return;
+          box.style.setProperty("max-height", p[1], "important");
+          box.style.setProperty("overflow-y", "auto", "important");
+          box.style.setProperty("overscroll-behavior", "contain", "important");
+          box.style.setProperty("-webkit-overflow-scrolling", "touch");
+        });
+        outer.style.setProperty("padding-bottom", "env(safe-area-inset-bottom)");
+      });
+    } catch (e) { /* never break the page */ }
+  }
+  // Zaraz adds the dialog to the page after load (and may fill or show it later). Only what is added
+  // at the top of the page after load is watched and searched, not every change the app makes.
+  const added = new Set();
+  let fitQueued = false;
+  function fitSoon(all) {
+    if (all) added.add(document);
+    if (fitQueued) return;
+    fitQueued = true;
+    requestAnimationFrame(function () {
+      fitQueued = false;
+      added.forEach(function (n) { if (n === document || n.isConnected) fitConsent(n); else added.delete(n); });
+      added.delete(document);
+    });
+  }
+  const watchInside = new MutationObserver(function () { fitSoon(); });
+  const watchAdded = new MutationObserver(function (list) {
+    list.forEach(function (m) {
+      m.addedNodes.forEach(function (n) {
+        if (n.nodeType !== 1 || /^(SCRIPT|STYLE|LINK|META)$/.test(n.tagName)) return;
+        added.add(n);
+        watchInside.observe(n, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "style", "class"] });
+        if (n.shadowRoot) { added.add(n.shadowRoot); watchInside.observe(n.shadowRoot, { childList: true, subtree: true }); }
+      });
+    });
+    fitSoon();
+  });
+  function startWatching() {
+    watchAdded.observe(document.documentElement, { childList: true });
+    watchAdded.observe(document.body, { childList: true });
+    fitSoon(true);
+  }
+  if (document.body) startWatching(); else document.addEventListener("DOMContentLoaded", startWatching);
 
   window.usage = {
     track: track,
