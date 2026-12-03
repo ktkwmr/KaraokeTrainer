@@ -144,8 +144,17 @@
     root.querySelectorAll("*").forEach(function (el) { if (el.shadowRoot) out.push.apply(out, consentMarks(el.shadowRoot)); });
     return out;
   }
-  function fitConsent(root) {
+  // Only when a button (or the link) is out of the visible screen: a dialog that fits is left as
+  // Zaraz draws it (its button bar is drawn past the edge of its box, and scrolling the box cut it).
+  const FIT_PROPS = ["max-height", "overflow-y", "overscroll-behavior", "-webkit-overflow-scrolling", "padding-bottom"];
+  const fitted = new Map(); // outer box → the boxes styled here
+  function unfit(outer) {
+    (fitted.get(outer) || []).forEach(function (box) { FIT_PROPS.forEach(function (p) { box.style.removeProperty(p); }); });
+    fitted.delete(outer);
+  }
+  function fitConsent(root, again) {
     try {
+      const groups = new Map();
       consentMarks(root).forEach(function (mark) {
         // The outermost box with position: fixed around the mark (a modal <dialog> is fixed too);
         // the page's own links (the footer) have none
@@ -153,19 +162,46 @@
         for (let n = mark, below = null; n && n !== document.documentElement; below = n, n = upOne(n)) {
           if (n.nodeType === 1 && getComputedStyle(n).position === "fixed") { outer = n; inner = below; }
         }
-        if (!outer || outer.style.getPropertyPriority("max-height") === "important") return;
-        [[outer, "100" + VH], [inner, "calc(100" + VH + " - 16px)"]].forEach(function (p) {
+        if (!outer) return;
+        const g = groups.get(outer) || { inner: inner, marks: [] };
+        g.marks.push(mark);
+        groups.set(outer, g);
+      });
+      groups.forEach(function (g, outer) {
+        if (fitted.has(outer)) { if (!again) return; unfit(outer); }
+        const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        const rects = g.marks.map(function (m) { return m.getBoundingClientRect(); }).filter(function (r) { return r.height > 0; });
+        if (!rects.length) return; // hidden for now: decided when it is shown
+        if (rects.every(function (r) { return r.top >= 0 && r.bottom <= h; })) return;
+        const boxes = [];
+        [[outer, "100" + VH], [g.inner, "calc(100" + VH + " - 16px)"]].forEach(function (p) {
           const box = p[0];
-          if (!box || box === mark) return;
+          if (!box || g.marks.indexOf(box) >= 0) return;
           box.style.setProperty("max-height", p[1], "important");
           box.style.setProperty("overflow-y", "auto", "important");
           box.style.setProperty("overscroll-behavior", "contain", "important");
           box.style.setProperty("-webkit-overflow-scrolling", "touch");
+          boxes.push(box);
         });
         outer.style.setProperty("padding-bottom", "env(safe-area-inset-bottom)");
+        fitted.set(outer, boxes.indexOf(outer) >= 0 ? boxes : boxes.concat(outer));
       });
+      fitted.forEach(function (boxes, outer) { if (!outer.isConnected) fitted.delete(outer); });
     } catch (e) { /* never break the page */ }
   }
+  // Turning the phone or the browser's bars changing the height: decide again
+  let refitTimer = 0;
+  function refit() {
+    clearTimeout(refitTimer);
+    refitTimer = setTimeout(function () {
+      const kept = [];
+      fitted.forEach(function (boxes, outer) { boxes.forEach(function (b) { kept.push([b, b.scrollTop]); }); unfit(outer); });
+      fitConsent(document, true);
+      kept.forEach(function (k) { k[0].scrollTop = k[1]; });
+    }, 150);
+  }
+  window.addEventListener("resize", refit);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", refit);
   // Zaraz adds the dialog to the page after load (and may fill or show it later). Only what is added
   // at the top of the page after load is watched and searched, not every change the app makes.
   const added = new Set();
