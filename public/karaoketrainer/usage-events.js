@@ -68,6 +68,7 @@
     // "Cookie settings" in the footer: open Zaraz's consent banner again
     if (el.classList.contains("cookie-settings")) {
       e.preventDefault();
+      showHiddenConsent();
       try { if (window.zaraz && typeof window.zaraz.showConsentModal === "function") window.zaraz.showConsentModal(); } catch (err) {}
       setTimeout(function () { fitSoon(true); }, 100);
     }
@@ -144,6 +145,74 @@
     root.querySelectorAll("*").forEach(function (el) { if (el.shadowRoot) out.push.apply(out, consentMarks(el.shadowRoot)); });
     return out;
   }
+  // ---- On a privacy policy page, the dialog is not shown by itself ----
+  // Its text links to the policy, and the policy page showed the dialog again over itself, so the
+  // policy could not be read before choosing (2026-12). On /privacy/ (and /<slug>/privacy/) the dialog
+  // Zaraz shows by itself is hidden; "Cookie settings" at the bottom of the page opens it as usual.
+  const ON_POLICY = /\/privacy\/$/.test(location.pathname);
+  let userOpened = false;
+  const hiddenBoxes = new Set();
+  function hideOnPolicy(outer) {
+    if (!ON_POLICY || userOpened) return false;
+    try {
+      if (outer.tagName === "DIALOG" && outer.open) outer.close();
+      outer.style.setProperty("display", "none", "important");
+      hiddenBoxes.add(outer);
+      // Zaraz may stop the page from scrolling while its dialog is open
+      [document.documentElement, document.body].forEach(function (el) {
+        if (el && el.style.overflow === "hidden") el.style.removeProperty("overflow");
+      });
+    } catch (e) {}
+    return true;
+  }
+  // "Cookie settings" on the policy page: show again what was hidden here (a <dialog> closed here is
+  // opened again), and let Zaraz show its dialog. On the real page the dialog did not come back with
+  // Zaraz's showConsentModal() alone (2026-12), so if no button of the dialog can be seen shortly
+  // after, Zaraz's own switch (zaraz.consent.modal) is turned off and on again.
+  function showHiddenConsent() {
+    const wasHidden = hiddenBoxes.size > 0 || ON_POLICY;
+    userOpened = true;
+    hiddenBoxes.forEach(function (box) {
+      try {
+        box.style.removeProperty("display");
+        if (box.tagName === "DIALOG" && !box.open && box.isConnected) {
+          try { box.showModal(); } catch (e) { box.show(); }
+        }
+      } catch (e) {}
+    });
+    hiddenBoxes.clear();
+    setModal(true);
+    if (!wasHidden) return;
+    setTimeout(function () {
+      if (consentVisible()) return;
+      setModal(false);
+      setTimeout(function () { setModal(true); fitSoon(true); }, 50);
+    }, 400);
+  }
+  function setModal(on) {
+    try { if (window.zaraz && window.zaraz.consent && "modal" in window.zaraz.consent) window.zaraz.consent.modal = on; } catch (e) {}
+  }
+  // A button of Zaraz's dialog that can be seen (inside a fixed box, with a size)
+  function consentVisible() {
+    try {
+      return consentMarks(document).some(function (m) {
+        if (m.tagName !== "BUTTON") return false;
+        const r = m.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0)) return false;
+        for (let n = m; n && n !== document.documentElement; n = upOne(n)) {
+          if (n.nodeType === 1 && getComputedStyle(n).position === "fixed") return true;
+        }
+        return false;
+      });
+    } catch (e) { return true; }
+  }
+  function hideModalOnPolicy() {
+    if (!ON_POLICY || userOpened) return;
+    setModal(false);
+  }
+  document.addEventListener("zarazConsentAPIReady", hideModalOnPolicy);
+  hideModalOnPolicy();
+
   // Only when a button (or the link) is out of the visible screen: a dialog that fits is left as
   // Zaraz draws it (its button bar is drawn past the edge of its box, and scrolling the box cut it).
   const FIT_PROPS = ["max-height", "overflow-y", "overscroll-behavior", "-webkit-overflow-scrolling", "padding-bottom"];
@@ -163,6 +232,7 @@
           if (n.nodeType === 1 && getComputedStyle(n).position === "fixed") { outer = n; inner = below; }
         }
         if (!outer) return;
+        if (hideOnPolicy(outer)) return;
         const g = groups.get(outer) || { inner: inner, marks: [] };
         g.marks.push(mark);
         groups.set(outer, g);
