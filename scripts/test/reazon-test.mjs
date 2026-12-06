@@ -50,6 +50,18 @@ await test("greedy: one token at most per frame, blank skipped, times every 40 m
   assert.ok(Math.abs(ch[0].timestamp[1] - 0.12) < 1e-9 && Math.abs(ch[2].timestamp[1] - 0.24) < 1e-9);
 });
 
+await test("greedy: a blank penalty lets a close second token through", async () => {
+  // Frame 1: blank 2.0 against token 4 at 1.2 → blank without a penalty, token 4 with 1.0
+  const run = {
+    async encoder() { return { out: Float32Array.from([0, 1]), T: 2, dim: 1 }; },
+    async decoder() { return new Float32Array(1); },
+    async joiner(e) { const l = new Float32Array(6).fill(-5); if (e[0] === 1) { l[0] = 2; l[4] = 1.2; } else l[0] = 3; return l; },
+  };
+  const feats = { data: new Float32Array(0), frames: 2 };
+  assert.deepEqual((await R.greedy(feats, run)).map((x) => x.tok), []);
+  assert.deepEqual((await R.greedy(feats, run, { blankPenalty: 1 })).map((x) => x.tok), [4]);
+});
+
 const [dir, ortDir] = process.argv.slice(2);
 if (dir && ortDir) {
   const WANT = [

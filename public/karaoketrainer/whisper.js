@@ -19,7 +19,7 @@
 // Messages from the page:
 //   { type: "run", left, right: Int16Array (44.1 kHz vocal), line: Float32Array, duration, model: { id, repo, dtype },
 //     device: "webgpu" | "wasm", language: "ja" | "en" | null (detect), fallback: "ja" | "en" (the page's language,
-//     when detecting fails), fake?: chunks (tests only), debug?: true (send "log" messages), noContext?: true (no
+//     when detecting fails), fake?: chunks (tests only), debug?: true (send "log" messages), blankPenalty?: number (ReazonSpeech: see reazon.js greedy), noContext?: true (no
 //     context across pieces; with ?debug=lyrics&ctx=0) }
 // Messages to the page:
 //   { type: "progress", stage: "download", loaded, total } | { stage: "init" } | { stage: "transcribe", done, total } (seconds)
@@ -488,6 +488,9 @@ async function runReazon(msg, model, segs, total, setStage) {
     async decoder(ctx) { return (await dec.run({ y: new ort.Tensor("int64", BigInt64Array.from(ctx.map(BigInt)), [1, ctx.length]) })).decoder_out.data; },
     async joiner(e, d) { return (await joi.run({ encoder_out: new ort.Tensor("float32", e, [1, e.length]), decoder_out: new ort.Tensor("float32", d, [1, d.length]) })).logit.data; },
   };
+  // Trial (2026-12-06): ?blank=<n> on the page, against words dropped in a row on singing
+  const blankPenalty = Math.max(0, Math.min(10, Number(msg.blankPenalty) || 0));
+  log("blank penalty: " + blankPenalty);
   const audio = to16k(msg.left, msg.right);
   gate(audio, msg.line);
   log("audio 16k: " + audio.length + " samples");
@@ -500,7 +503,7 @@ async function runReazon(msg, model, segs, total, setStage) {
     const t0 = Date.now();
     log("piece " + si + "/" + segs.length + " start " + s.toFixed(1) + "–" + e.toFixed(1) + "s (" + (e - s).toFixed(1) + "s)");
     const piece = audio.subarray(Math.floor(s * RATE), Math.min(audio.length, Math.ceil(e * RATE)));
-    const found = await greedy(fbank(piece), run);
+    const found = await greedy(fbank(piece), run, { blankPenalty });
     const got = toChunks(found, sym, { last: e - s });
     // The pieces overlap a little (padding): a character already taken from the piece before is skipped
     const lastEnd = chunks.length ? chunks[chunks.length - 1].timestamp[1] : -Infinity;

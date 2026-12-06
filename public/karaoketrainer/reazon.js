@@ -2,7 +2,7 @@
 // greedy search as sherpa-onnx's offline transducer, around three ONNX models run by ONNX Runtime Web.
 // Model: reazon-research/reazonspeech-k2-v2 (Apache-2.0; Reazon Holdings), a character-based RNN-T (Zipformer,
 // 159M parameters), converted by k2-fsa (sherpa-onnx-zipformer-ja-reazonspeech-2024-08-01, int8), fetched in the
-// build by scripts/fetch-reazon.mjs. Up to about 30 s of 16 kHz audio at a time.
+// build by scripts/fetch-whisper.mjs. Up to about 30 s of 16 kHz audio at a time.
 // Pure functions (no DOM, no ONNX Runtime import): whisper.js runs them in its worker, and
 // scripts/test/reazon-test.mjs checks them against sherpa-onnx in Node.
 //
@@ -112,7 +112,9 @@ export function parseTokens(text) {
 // run: { encoder(feats, frames) → { out: Float32Array (T × dim), T, dim }, decoder(ctx: [a, b]) → Float32Array (dim),
 // joiner(enc: Float32Array, dec: Float32Array) → Float32Array (vocab) } (async; ONNX Runtime in the worker, fakes in
 // tests). Returns [{ tok, t: seconds, p: probability of the token }].
-export async function greedy(feats, run, { context = 2, blank = 0 } = {}) {
+// blankPenalty: subtracted from blank's logit before the choice (sherpa-onnx's blank_penalty). The model was trained on
+// speech: on singing it can keep choosing blank and drop several words in a row; a penalty makes it emit more.
+export async function greedy(feats, run, { context = 2, blank = 0, blankPenalty = 0 } = {}) {
   const enc = await run.encoder(feats.data, feats.frames);
   // Before the first token: −1 (no token) then blank, as icefall and sherpa-onnx start
   const hyp = [...new Array(context - 1).fill(-1), blank];
@@ -120,6 +122,7 @@ export async function greedy(feats, run, { context = 2, blank = 0 } = {}) {
   const out = [];
   for (let t = 0; t < enc.T; t++) {
     const logit = await run.joiner(enc.out.subarray(t * enc.dim, (t + 1) * enc.dim), dec);
+    if (blankPenalty) logit[blank] -= blankPenalty;
     let best = 0, max = -Infinity;
     for (let i = 0; i < logit.length; i++) if (logit[i] > max) { max = logit[i]; best = i; }
     if (best === blank) continue;
