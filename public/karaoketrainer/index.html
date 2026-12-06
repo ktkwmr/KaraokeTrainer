@@ -821,14 +821,16 @@
           "lyr.m.turbo": "Large v3 Turbo – most accurate, needs WebGPU (about {mb} MB)",
           "lyr.m.turbocpu": "Large v3 Turbo (CPU) – accurate but slow, no WebGPU needed (about {mb} MB)",
           "lyr.m.small": "Small – lighter, less accurate (about {mb} MB)",
+          "lyr.m.pcOnly": " – computers only",
           "lyr.name.turbo": "Large v3 Turbo",
           "lyr.name.small": "Small",
           "lyr.name.turbocpu": "Large v3 Turbo (CPU)",
           "lyr.m.none": "Not available on this site right now",
           "lyr.note.gpu": "This browser can use WebGPU: Large v3 Turbo is the most accurate.",
           "lyr.note.noGpu": "This browser cannot use WebGPU (or its 16-bit mode), so Large v3 Turbo runs on the CPU: accurate but it can take several minutes per song.",
-          "lyr.note.mobile": "On a phone, recognition is heavy and can take several minutes: Small is the default.",
+          "lyr.note.mobile": "On a phone or tablet, Small is used: Large v3 Turbo needs more memory than the browser gives a page there. Recognition can take several minutes.",
           "lyr.noGpu": "{want} needs WebGPU, which this browser cannot use: using {name} instead (slower).",
+          "lyr.phone": "{want} is too large for a phone or tablet: using {name} instead.",
           "lyr.dlg.title": "Recognize the lyrics",
           "lyr.dlg.body": "The AI ({name}) listens to the separated vocal and writes the lyrics with their timing. It runs on this device: the song is not uploaded. Recognized lyrics are a draft; for the right words, paste the lyrics.",
           "lyr.dlg.mobile": "On a phone this is heavy and can take several minutes. Keep the screen on and the app open.",
@@ -1120,14 +1122,16 @@
           "lyr.m.turbo": "Large v3 Turbo（高精度・WebGPU が必要・約{mb}MB）",
           "lyr.m.turbocpu": "Large v3 Turbo（CPU）（高精度・遅い・WebGPU 不要・約{mb}MB）",
           "lyr.m.small": "Small（軽め・精度は低め・約{mb}MB）",
+          "lyr.m.pcOnly": "（パソコン向け）",
           "lyr.name.turbo": "Large v3 Turbo",
           "lyr.name.small": "Small",
           "lyr.name.turbocpu": "Large v3 Turbo（CPU）",
           "lyr.m.none": "いまこのサイトでは使えません",
           "lyr.note.gpu": "このブラウザは WebGPU が使えるので、Large v3 Turbo（高精度）を使えます。",
           "lyr.note.noGpu": "このブラウザは WebGPU（またはその16ビットの計算）が使えないため、Large v3 Turbo を CPU で動かします。精度は高いものの、1 曲に数分以上かかることがあります。",
-          "lyr.note.mobile": "スマホでは認識が重く、数分以上かかることがあるため、Small を既定にしています。",
+          "lyr.note.mobile": "スマホ・タブレットでは Small で認識します（Large v3 Turbo はブラウザが使えるメモリに収まらないため）。数分以上かかることがあります。",
           "lyr.noGpu": "{want} には WebGPU が必要ですが、このブラウザでは使えないため {name} で認識します（遅くなります）。",
+          "lyr.phone": "{want} はスマホ・タブレットでは大きすぎて動かないため、{name} で認識します。",
           "lyr.dlg.title": "歌詞を認識",
           "lyr.dlg.body": "AI（{name}）が分離したボーカルを聞き取り、歌詞とタイミングを書き出します。処理はこの端末の中だけで行い、曲はアップロードしません。認識結果は下書きです。正確な歌詞は貼り付けてください。",
           "lyr.dlg.mobile": "スマホでは重く、数分以上かかることがあります。画面をつけたまま、アプリを開いたままにしてください。",
@@ -3041,6 +3045,9 @@
       const LANE_H = 44;       // px: the lyrics lane under the notes (the roll grows by as much: .rollwrap.lyr)
       const UNDO_MAX = 30;
       const LYR_MODELS = ["turbo", "turbocpu", "small"];
+      // Models a phone / tablet (LOW_MEM) can run: Large v3 Turbo (about 1 GB in memory, more while loading) is over
+      // what Safari gives a page on an iPhone and stopped with an error (2026-12-06), so it is offered on computers only
+      const PHONE_MODELS = ["small"];
       const LYR_LANG = { japanese: "ja", english: "en" }; // the settings' language → Whisper's language code ("auto": found by whisper.js)
       let lyMod = null, lyModP = null; // lyrics.js
       let lyrics = null;       // { words: [{ t, s, e, br }], asr: [{ t, s, e }] | null, text, source: "asr" | "paste", model, lang, edited }
@@ -3138,15 +3145,16 @@
         })();
         return gpuP;
       }
-      function canRun(m, gpu) {
+      function canRun(m, gpu, id) {
         if (!m) return false;
+        if (LOW_MEM && PHONE_MODELS.indexOf(id) < 0) return false;
         if (!m.gpu) return true;
         const f16 = Object.keys(m.dtype || {}).some(function (k) { return /16/.test(m.dtype[k]); });
         return !!gpu && (!f16 || gpu.f16);
       }
       function autoModel(models, gpu) {
-        const order = LOW_MEM ? ["small", "turbocpu"] : ["turbo", "turbocpu", "small"];
-        return order.find(function (id) { return canRun(models[id], gpu); }) || null;
+        const order = LOW_MEM ? PHONE_MODELS : ["turbo", "turbocpu", "small"];
+        return order.find(function (id) { return canRun(models[id], gpu, id); }) || null;
       }
       const mbOf = function (bytes) { return Math.max(1, Math.round(bytes / 1048576)); };
       async function renderLyrModels() {
@@ -3158,10 +3166,10 @@
         const auto = autoModel(models, gpu);
         const add = function (value, text, ok) { const o = document.createElement("option"); o.value = value; o.textContent = text; o.disabled = !ok; sel.appendChild(o); };
         add("auto", auto ? t("lyr.m.auto", { name: t("lyr.name." + auto) }) : t("lyr.m.none"), !!auto);
-        LYR_MODELS.forEach(function (id) { if (models[id]) add(id, t("lyr.m." + id, { mb: mbOf(models[id].bytes) }), canRun(models[id], gpu)); });
-        sel.value = models[store.lyrModel] && canRun(models[store.lyrModel], gpu) ? store.lyrModel : "auto";
+        LYR_MODELS.forEach(function (id) { if (models[id]) add(id, t("lyr.m." + id, { mb: mbOf(models[id].bytes) }) + (LOW_MEM && PHONE_MODELS.indexOf(id) < 0 ? t("lyr.m.pcOnly") : ""), canRun(models[id], gpu, id)); });
+        sel.value = models[store.lyrModel] && canRun(models[store.lyrModel], gpu, store.lyrModel) ? store.lyrModel : "auto";
         $("lyrLang").value = store.lyrLang;
-        $("lyrModelNote").textContent = !auto ? t("lyr.err.nomodel") : LOW_MEM ? t("lyr.note.mobile") : t(canRun(models.turbo, gpu) ? "lyr.note.gpu" : "lyr.note.noGpu");
+        $("lyrModelNote").textContent = !auto ? t("lyr.err.nomodel") : LOW_MEM ? t("lyr.note.mobile") : t(canRun(models.turbo, gpu, "turbo") ? "lyr.note.gpu" : "lyr.note.noGpu");
       }
       document.querySelector(".lyropts").addEventListener("toggle", function () { if (this.open) renderLyrModels(); });
       $("lyrModel").addEventListener("change", function () { store.lyrModel = this.value; saveState(); });
@@ -3216,8 +3224,8 @@
             return;
           }
           const gpu = await gpuInfo();
-          id = store.lyrModel !== "auto" && canRun(models[store.lyrModel], gpu) ? store.lyrModel : autoModel(models, gpu);
-          if (store.lyrModel !== "auto" && id !== store.lyrModel && models[store.lyrModel]) notice = t("lyr.noGpu", { want: t("lyr.name." + store.lyrModel), name: t("lyr.name." + id) });
+          id = store.lyrModel !== "auto" && canRun(models[store.lyrModel], gpu, store.lyrModel) ? store.lyrModel : autoModel(models, gpu);
+          if (store.lyrModel !== "auto" && id !== store.lyrModel && models[store.lyrModel]) notice = t(LOW_MEM && PHONE_MODELS.indexOf(store.lyrModel) < 0 ? "lyr.phone" : "lyr.noGpu", { want: t("lyr.name." + store.lyrModel), name: t("lyr.name." + id) });
           if (!id) { setLyrState(t("lyr.err.nomodel")); if (text) await fitWithout(s, text); return; }
           miss = await whisperMissing(models[id]);
           if (miss) {
@@ -3288,7 +3296,7 @@
           const code = msg.code || "run";
           console.warn("Lyrics recognition failed", msg);
           if (!fake && m.gpu && !retried && code !== "nomodel" && code !== "offline" && code !== "download") {
-            const fb = (LOW_MEM ? ["small", "turbocpu"] : ["turbocpu", "small"]).find(function (k) { return models[k]; });
+            const fb = (LOW_MEM ? PHONE_MODELS : ["turbocpu", "small"]).find(function (k) { return models[k]; });
             if (fb && song === s) {
               done("retry-" + code);
               const fbMiss = await whisperMissing(models[fb]);

@@ -28,6 +28,9 @@ const MODEL_DIR = "models/whisper-v2/";
 const MODEL_CACHE = "karaoketrainer-whisper-v2";
 const SR = 44100, RATE = 16000;
 
+// Running out of memory in ONNX Runtime Web shows as "Out of memory", "bad_alloc", "Aborted()" or only a number
+// (the pointer of the C++ exception), e.g. on an iPhone
+const MEM_ERR = /memory|alloc|RangeError|abort|^(Error: )?\d+$/i;
 const post = (msg, transfer) => self.postMessage(msg, transfer || []);
 const fail = (message, code) => Object.assign(new Error(message), { code });
 const base = new URL(MODEL_DIR, self.location.href).href;
@@ -259,7 +262,7 @@ async function run(msg) {
     } catch (err) {
       const text = String((err && err.message) || err);
       if (err && err.code) throw err;
-      throw fail(text, /memory|alloc|RangeError/i.test(text) ? "memory" : msg.device === "webgpu" ? "gpu" : navigator.onLine === false && progress.total ? "offline" : "run");
+      throw fail(text, MEM_ERR.test(text) ? "memory" : msg.device === "webgpu" ? "gpu" : navigator.onLine === false && progress.total ? "offline" : "run");
     }
     if (progress.total) post({ type: "progress", stage: "download", loaded: progress.total, total: progress.total });
     stage = "init";
@@ -313,7 +316,7 @@ async function run(msg) {
     post({ type: "done", chunks, words, language, detected });
   } catch (err) {
     const text = String((err && err.message) || err);
-    post({ type: "error", code: err.code || (/memory|alloc/i.test(text) ? "memory" : "run"), stage, message: text });
+    post({ type: "error", code: err.code || (MEM_ERR.test(text) ? "memory" : "run"), stage, message: text });
   }
 }
 
