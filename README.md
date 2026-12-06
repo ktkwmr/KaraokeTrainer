@@ -104,7 +104,7 @@ The E2E test checks the lyrics with recognized words given to the worker (`local
 node scripts/test/lyrics-test.mjs
 ```
 
-The Whisper models (`scripts/fetch-whisper.mjs`, about 2.8 GB for all three: `turbo` = Large v3 Turbo for WebGPU (fp16), `turbocpu` = the same model quantized (q8) for the CPU, `small` = Small (q8); in the build too) are fetched from Hugging Face. To fetch fewer: `node scripts/fetch-whisper.mjs --only small` (or the environment variable `WHISPER_MODELS=small,turbocpu`). A model that cannot be fetched is left out with a warning; the app then offers only the others (none: lyrics can still be pasted). / Whisper のモデルは Hugging Face から取得（3 つで約 2.8 GB）。取得できなかったモデルは警告だけで外れる。
+The Whisper models (`scripts/fetch-whisper.mjs`, about 2.8 GB for all three: `turbo` = Large v3 Turbo for WebGPU (fp16), `turbocpu` = the same model quantized (q8) for the CPU, `small` = Small (q8); in the build too) are fetched from Hugging Face. To fetch fewer: `node scripts/fetch-whisper.mjs --only small` (or the environment variable `WHISPER_MODELS=small,turbocpu`). Hugging Face requests are tried up to 4 times. A model that cannot be fetched is left out with a warning; the app then offers only the others. If none can be fetched, the build stops in Workers Builds (`WORKERS_CI`), so a deploy without recognition does not go out; locally the app goes without (lyrics can still be pasted). / Whisper のモデルは Hugging Face から取得（3 つで約 2.8 GB）。取得できなかったモデルは警告だけで外れる。
 
 ## Deploy / デプロイ
 

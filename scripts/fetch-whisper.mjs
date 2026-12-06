@@ -115,8 +115,25 @@ async function writeParts(dir, name, chunks, size) {
   return { bytes: total, parts };
 }
 
+// Hugging Face sometimes answers 429 / 5xx or drops the connection: a few tries, waiting longer each time
+async function hfFetch(url) {
+  let last;
+  for (let i = 0; i < 4; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 3000 * 2 ** (i - 1)));
+    try {
+      const res = await fetch(url);
+      if (res.ok || (res.status < 500 && res.status !== 429)) return res;
+      last = new Error(`HTTP ${res.status}`);
+      console.warn(`${url}: HTTP ${res.status}, trying again`);
+    } catch (e) {
+      last = e;
+      console.warn(`${url}: ${e.message || e}, trying again`);
+    }
+  }
+  throw last;
+}
 async function hfInfo(repo) {
-  const res = await fetch(`${HF}api/models/${repo}?blobs=true`);
+  const res = await hfFetch(`${HF}api/models/${repo}?blobs=true`);
   if (!res.ok) throw new Error(`${repo}: HTTP ${res.status}`);
   const j = await res.json();
   return { revision: j.sha, files: new Map(j.siblings.map((s) => [s.rfilename, s.size])) };
@@ -164,7 +181,7 @@ async function fetchModel(model) {
         if (src) {
           chunks = createReadStream(join(src, f));
         } else {
-          const res = await fetch(`${HF}${repo}/resolve/${info.revision}/${f}`);
+          const res = await hfFetch(`${HF}${repo}/resolve/${info.revision}/${f}`);
           if (!res.ok) throw new Error(`${f}: HTTP ${res.status}`);
           chunks = res.body;
         }
@@ -210,3 +227,6 @@ for (const model of wanted) {
 await writeFile(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log("Wrote " + OUT + " (" + Object.keys(manifest.models).join(", ") + ")");
 if (missing && STRICT) process.exit(1);
+// No model at all in Workers Builds (WORKERS_CI): stop the build, so a deploy without lyrics recognition does not
+// replace one that has it (locally, the app just goes without)
+if (!Object.keys(manifest.models).length && process.env.WORKERS_CI) { console.error("No Whisper model could be fetched: stopping the build."); process.exit(1); }
