@@ -134,8 +134,8 @@ else fail("delay correction on the results: " + JSON.stringify({ delay0, moved, 
 await page.click("#playBtn");
 await page.waitForTimeout(800);
 const mix = await page.evaluate(() => ({ mine: !document.querySelector("#mineVol").hidden, vocalMuted: document.querySelector("#vocalMute").getAttribute("aria-pressed"), gone: !document.querySelector("#cmpPlay, #wavBtn"), del: !document.querySelector("#delTakeBtn").hidden && !!document.querySelector("#delTakeBtn").closest(".row #singBtn ~ #delTakeBtn, .row") && document.querySelector("#delTakeBtn").parentElement === document.querySelector("#singBtn").parentElement }));
-if (mix.mine && mix.vocalMuted === "true" && mix.gone && mix.del) ok("review: my voice slider shown, original vocal muted, no compare / WAV, delete next to Sing"); else fail("review mix: " + JSON.stringify(mix));
-await page.click("#vocalMute"); // the original vocal on: it goes into the MP3 too
+// The vocal keeps the setting it was sung with (on): the review has no mute of its own
+if (mix.mine && mix.vocalMuted === "false" && mix.gone && mix.del) ok("review: my voice slider shown, original vocal as sung (on), no compare / WAV, delete next to Sing"); else fail("review mix: " + JSON.stringify(mix));
 await page.click("#playBtn");
 
 // Save with the song (MP3): the personal-use dialog, then a file with an ID3 tag and MP3 frames
@@ -161,9 +161,18 @@ await page.click("#playBtn"); // play again
 // The results stay open (no Close button, so the recording can't be lost by accident) until the next take
 const still = await page.evaluate(() => ({ open: !document.querySelector("#results").hidden, mine: !document.querySelector("#mineVol").hidden, close: !!document.querySelector("#resClose") }));
 if (still.open && still.mine && !still.close) ok("results stay open with my voice, no Close button"); else fail("results: " + JSON.stringify(still));
-await page.click("#singBtn"); await page.waitForTimeout(3000); await page.click("#singBtn");
+// The vocal muted on the results is muted for the next take too (one setting, as for the accompaniment), and
+// stays so after it; the worklet gets a vocal gain of 0 while singing
+await page.click("#vocalMute");
+await page.click("#singBtn"); await page.waitForTimeout(1500);
+const singMute = await page.evaluate(() => ({ pressed: document.querySelector("#vocalMute").getAttribute("aria-pressed"), saved: JSON.parse(localStorage.getItem("karaoketrainer-state")).vocalMute }));
+await page.waitForTimeout(1500); await page.click("#singBtn");
 await page.waitForSelector("#results:not([hidden])");
-if ((await page.getAttribute("#vocalMute", "aria-pressed")) === "true") ok("next take: original vocal muted again"); else fail("next take: vocal not muted");
+const afterMute = await page.getAttribute("#vocalMute", "aria-pressed");
+if (singMute.pressed === "true" && singMute.saved === true && afterMute === "true") ok("vocal muted on the results: muted while singing the next take and after it");
+else fail("vocal mute across takes: " + JSON.stringify({ singMute, afterMute }));
+await page.click("#vocalMute"); // back on
+if ((await page.getAttribute("#vocalMute", "aria-pressed")) === "false") ok("vocal unmuted on the results"); else fail("vocal unmute on the results");
 
 // Key change +2
 await page.click("#keyUp");
