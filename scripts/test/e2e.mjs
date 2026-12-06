@@ -88,7 +88,7 @@ const lyricsIn = () => page.evaluate(() => new Promise((res) => {
 }));
 await page.evaluate(() => localStorage.setItem("karaoketrainer-test-asr", JSON.stringify([
   { text: "は", timestamp: [1.08, 1.8] }, { text: "る", timestamp: [2.06, 2.8] }, { text: "の", timestamp: [2.92, 3.8] },
-  { text: "お", timestamp: [4.1, 4.8] }, { text: "が", timestamp: [5.07, 6.2] },
+  { text: "お", timestamp: [4.1, 4.8], p: 0.3 }, { text: "が", timestamp: [5.07, 6.2] },
   { text: "わ", timestamp: [7.05, 7.8] }, { text: "は", timestamp: [8.09, 8.8] },
   { text: "ご視聴ありがとうございました", timestamp: [17.5, 19.5] },
 ])));
@@ -100,6 +100,9 @@ await page.waitForSelector("#kara:not([hidden])", { timeout: 20000 });
   const want = [1, 2, 3, 4, 5, 7, 8];
   if (rec && rec.words.map((w) => w.t).join("") === "はるのおがわは" && s.every((v, i) => Math.abs(v - want[i]) <= 0.02)) ok("recognized words shown and snapped to the note starts: " + s.join(", "));
   else fail("recognized words: " + JSON.stringify(rec && rec.words));
+  // A word Whisper was unsure of (p) is faint, with a note in the state
+  if (rec && rec.words[3].low && !rec.words[2].low && rec.asr[3].p === 0.3 && /faint|薄く/.test(await page.textContent("#lyrState"))) ok("an unsure word is marked faint");
+  else fail("unsure word: " + JSON.stringify(rec && rec.words) + " / " + (await page.textContent("#lyrState")));
   if (await page.isVisible(".rollwrap.lyr")) ok("lyrics lane under the notes; state: " + (await page.textContent("#lyrState")));
   else fail("no lyrics lane");
   if (await page.isVisible("#lyrRow .beta")) ok("lyrics marked as beta: " + (await page.textContent("#lyrRow .beta")));

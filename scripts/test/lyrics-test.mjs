@@ -130,5 +130,50 @@ test("wordsFromAsr: lines at pauses, wordAt", () => {
   assert.equal(L.wordAt(w, 9), 2);
 });
 
+test("cleanChunks keeps how sure Whisper was; wordsFromAsr leaves out very unsure words and marks unsure ones", () => {
+  const line = lineWith([[1, 6]]);
+  const asr = L.cleanChunks([
+    { text: "a", timestamp: [1, 1.3], p: 0.9 }, { text: "b", timestamp: [1.4, 1.7], p: 0.3 },
+    { text: "c", timestamp: [2, 2.3], p: 0.05 }, { text: "d", timestamp: [2.5, 2.8] },
+  ], line, 20);
+  assert.deepEqual(asr.map((x) => x.p), [0.9, 0.3, 0.05, undefined]);
+  const w = L.wordsFromAsr(asr);
+  assert.deepEqual(w.map((x) => x.t), ["a", "b", "d"]);
+  assert.deepEqual(w.map((x) => !!x.low), [false, true, false]);
+  assert.deepEqual(L.unsureCount(asr), { hidden: 1, low: 1 });
+});
+
+// Whisper's tokens are bytes of UTF-8 (a Japanese character can be cut over two tokens)
+const enc = new TextEncoder();
+function fakeTokens(pieces) {
+  const bytes = pieces.map((x) => (typeof x === "string" ? enc.encode(x) : Uint8Array.from(x)));
+  const decode = (ids) => new TextDecoder().decode(Uint8Array.from(ids.flatMap((i) => Array.from(bytes[i - 1]))));
+  return decode;
+}
+
+test("keptSteps: the end token dropped, tokens after the last timestamp pair of a pass redone in the next", () => {
+  const EOS = 100, TS = 200;
+  const st = (n, tok, p = 1) => ({ n, tok, p });
+  // Pass 1 ends inside a sentence: 3, 4 are dropped; pass 2 decodes them again and ends
+  const steps = [st(3, TS), st(4, 1), st(5, 2), st(6, TS + 50), st(7, TS + 50), st(8, 3), st(9, 4),
+    st(3, TS), st(4, 3, 0.5), st(5, 4), st(6, TS + 20), st(7, EOS)];
+  assert.deepEqual(L.keptSteps(steps, EOS, TS).map((x) => x.tok), [TS, 1, 2, TS + 50, TS, 3, 4, TS + 20]);
+  assert.equal(L.keptSteps(steps, EOS, TS)[5].p, 0.5);
+  // A single pass that ends with one timestamp is kept whole
+  assert.deepEqual(L.keptSteps([st(3, TS), st(4, 1), st(5, TS + 9), st(6, EOS)], EOS, TS).map((x) => x.tok), [TS, 1, TS + 9]);
+});
+
+test("wordProbs: a character cut over two tokens takes the lower one; words found in order", () => {
+  const ha = Array.from(enc.encode("春"));
+  const decode = fakeTokens([ha.slice(0, 2), ha.slice(2), "の", "小", "川"]);
+  const kept = [{ tok: 1, p: 0.9 }, { tok: 2, p: 0.4 }, { tok: 3, p: 0.8 }, { tok: 4, p: 0.6 }, { tok: 5, p: 1 }, { tok: 150, p: 0.1 }];
+  const p = L.wordProbs(kept, 100, decode, ["春", "の", "小川", "海"]);
+  assert.ok(near(p[0], 0.4) && near(p[1], 0.8) && near(p[2], 0.8), JSON.stringify(p));
+  assert.equal(p[3], null);
+  const en = fakeTokens([" hello", " wor", "ld"]);
+  const q = L.wordProbs([{ tok: 1, p: 0.9 }, { tok: 2, p: 0.2 }, { tok: 3, p: 0.6 }], 100, en, [" hello", " world"]);
+  assert.ok(near(q[0], 0.9) && q[1] > 0.2 && q[1] < 0.6, JSON.stringify(q));
+});
+
 if (failed) { console.log(failed + " failed"); process.exit(1); }
 console.log("all passed");

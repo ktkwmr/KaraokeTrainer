@@ -77,8 +77,13 @@ export function splitLyrics(text) {
 }
 
 // ---------- Whisper's chunks ----------
-// chunks: [{ text, timestamp: [start, end] }] in seconds of the song. Words where the melody line has (almost)
+// chunks: [{ text, timestamp: [start, end], p? }] in seconds of the song. Words where the melody line has (almost)
 // nobody singing are dropped: Whisper writes made-up text into silence ("thank you for watching" and the like).
+// p: how sure Whisper was of the word (0–1, whisper.js wordProbs()); missing in lyrics recognized before 2026-12-06.
+// Recognized words to show (wordsFromAsr()): below HIDE_P left out, below LOW_P shown faint (word.low). Only for
+// the recognized text: pasted lyrics are shown as pasted. Rough values: no real model can run here to tune them.
+export const LOW_P = 0.45;
+export const HIDE_P = 0.15;
 export function voicedShare(line, s, e, pad = 0.3) {
   if (!line || !line.length) return 1;
   const k0 = Math.max(0, Math.floor((s - pad) * FPS)), k1 = Math.min(line.length, Math.ceil((e + pad) * FPS));
@@ -98,7 +103,9 @@ export function cleanChunks(chunks, line, duration) {
     if (duration) { s = Math.min(s, duration); e = Math.min(e, duration); }
     if (e <= s) continue;
     if (line && voicedShare(line, s, e) < 0.1) continue;
-    out.push({ t: text, s, e });
+    const w = { t: text, s, e };
+    if (c.p >= 0 && c.p <= 1) w.p = Math.round(c.p * 1000) / 1000;
+    out.push(w);
   }
   out.sort((a, b) => a.s - b.s);
   return dropLoops(out);
@@ -107,7 +114,7 @@ export function cleanChunks(chunks, line, duration) {
 // When Whisper loses its place it repeats a word many times, all at (nearly) the same time: drop runs of
 // LOOP_RUN or more words that start within 0.01 s of each other
 export const LOOP_RUN = 4;
-function dropLoops(words) {
+export function dropLoops(words) {
   const out = [];
   for (let i = 0; i < words.length; ) {
     let j = i + 1;
@@ -118,20 +125,89 @@ function dropLoops(words) {
   return out;
 }
 
-// Recognized words to show as they are (no pasted lyrics): new lines at pauses
+// Recognized words to show as they are (no pasted lyrics): new lines at pauses. Words Whisper was very unsure of
+// are left out, unsure ones marked low (shown faint)
 export function wordsFromAsr(asr) {
   const words = [];
   let chars = 0;
   for (let i = 0; i < asr.length; i++) {
     const a = asr[i];
+    if (a.p < HIDE_P) continue;
     const prev = words[words.length - 1];
     const gap = prev ? a.s - prev.e : Infinity;
     const br = !prev || gap >= LINE_GAP || (chars >= LINE_CHARS && gap >= 0.25) || chars >= LINE_CHARS + 8;
     if (br) chars = 0;
     chars += normalize(a.t).length || 1;
-    words.push({ t: a.t, s: a.s, e: Math.max(a.e, a.s + MIN_WORD), br });
+    const w = { t: a.t, s: a.s, e: Math.max(a.e, a.s + MIN_WORD), br };
+    if (a.p < LOW_P) w.low = true;
+    words.push(w);
   }
   return fixOrder(words);
+}
+// How many recognized words wordsFromAsr() leaves out or shows faint
+export function unsureCount(asr) {
+  let hidden = 0, low = 0;
+  for (const a of asr || []) { if (a.p < HIDE_P) hidden++; else if (a.p < LOW_P) low++; }
+  return { hidden, low };
+}
+
+// ---------- How sure Whisper was of each word (used by whisper.js) ----------
+// steps: what the decoder chose at each step, in order, over all of Transformers.js's passes for one piece of
+// audio: { n: tokens before this one (the prompt included), tok, p: its probability }. Transformers.js decodes
+// 30 s at a time and, when a pass ends inside a sentence, throws away the tokens after the last pair of
+// timestamps and decodes them again in the next pass (WhisperForConditionalGeneration._generate_with_seek);
+// the same is done here, so the result lines up with the tokens of the words it returns.
+// A new pass starts where n goes back. eos: the end token; tsBegin: the first timestamp token.
+export function keptSteps(steps, eos, tsBegin) {
+  const passes = [];
+  let cur = null;
+  for (const st of steps) {
+    if (!cur || st.n <= cur[cur.length - 1].n) passes.push((cur = []));
+    cur.push(st);
+  }
+  const out = [];
+  for (const pass of passes) {
+    const gen = pass.slice();
+    if (gen.length && gen[gen.length - 1].tok === eos) gen.pop();
+    if (!gen.length) break;
+    const isTs = gen.map((g) => g.tok >= tsBegin);
+    const single = gen.length >= 2 && isTs[gen.length - 1] && !isTs[gen.length - 2];
+    let last = -1;
+    for (let i = 0; i + 1 < gen.length; i++) if (isTs[i] && isTs[i + 1]) last = i + 1;
+    const keep = last >= 0 && !single ? last : gen.length;
+    out.push(...gen.slice(0, keep));
+  }
+  return out;
+}
+// The probability of each word: the text tokens (below eos) are decoded one more at a time to see which characters
+// each brings (a token can carry half a character: its probability waits for the token that completes it, the
+// lower one counts), then each word is found in the decoded text in order and gets the mean over its characters.
+// decode(ids) → text; texts: the words' texts in order. Returns p (0–1) or null (word not found) for each.
+export function wordProbs(kept, eos, decode, texts) {
+  const toks = kept.filter((k) => k.tok < eos);
+  const charP = [];
+  let full = "", pending = 1;
+  for (let i = 0; i < toks.length; i++) {
+    pending = Math.min(pending, toks[i].p);
+    const text = decode(toks.slice(0, i + 1).map((k) => k.tok)).replace(/\uFFFD+$/, "");
+    if (text.length <= full.length) continue;
+    for (let j = full.length; j < text.length; j++) charP[j] = pending;
+    full = text;
+    pending = 1;
+  }
+  const out = [];
+  let at = 0;
+  for (const raw of texts) {
+    const w = String(raw || "").trim();
+    const i = w ? full.indexOf(w, at) : -1;
+    // Not found, or found far ahead (a word of its own was missed): unknown
+    if (i < 0 || i - at > 8) { out.push(null); continue; }
+    let sum = 0;
+    for (let j = i; j < i + w.length; j++) sum += charP[j];
+    out.push(sum / w.length);
+    at = i + w.length;
+  }
+  return out;
 }
 
 // ---------- Pasted lyrics aligned to the recognized ones ----------

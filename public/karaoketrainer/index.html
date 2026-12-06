@@ -194,6 +194,7 @@
     .kara .now { min-height: 1.5em; font-size: 20px; line-height: 1.5; font-weight: 700; color: var(--line-strong); }
     .kara .now .done, .kara .now .on { color: var(--ink); }
     .kara .now .on { text-decoration: underline 3px; text-underline-offset: 6px; }
+    .kara .now .low { opacity: 0.45; }
     .kara .next { min-height: 1.6em; font-size: 14px; color: var(--subtle); }
     @media (max-width: 560px) { .kara .now { font-size: 17px; } .kara .next { font-size: 13px; } }
     .row .full { flex-basis: 100%; }
@@ -859,6 +860,7 @@
           "lyr.st.none": "No lyrics were recognized in the vocal.",
           "lyr.st.retry": "WebGPU did not work: trying again on the CPU with {name}…",
           "lyr.st.wordsOnly": "This model gives only sentence timings, so the words are spread over each sentence.",
+          "lyr.st.unsure": "Words the recognition was unsure of are faint, and the least sure are left out.",
           "lyr.err.nomodel": "Lyrics recognition is not available on this site right now. You can still paste the lyrics.",
           "lyr.err.offline": "You are offline: the lyrics model could not be downloaded.",
           "lyr.err.download": "The lyrics model could not be downloaded. Check the connection and try again.",
@@ -1160,6 +1162,7 @@
           "lyr.st.none": "ボーカルから歌詞を認識できませんでした。",
           "lyr.st.retry": "WebGPU で動かなかったため、CPU と {name} でやり直しています…",
           "lyr.st.wordsOnly": "このモデルは文ごとのタイミングしか出せないため、文の中で語を均等に並べました。",
+          "lyr.st.unsure": "認識の自信が低い語は薄く表示し、特に低い語は出していません。",
           "lyr.err.nomodel": "歌詞の認識はいまこのサイトでは使えません。歌詞の貼り付けは使えます。",
           "lyr.err.offline": "オフラインのため、歌詞のモデルをダウンロードできませんでした。",
           "lyr.err.download": "歌詞のモデルをダウンロードできませんでした。接続を確かめて、もう一度お試しください。",
@@ -3193,6 +3196,8 @@
       // Tests only (scripts/test/e2e.mjs): recognized words given instead of running Whisper
       function testChunks() { try { const j = localStorage.getItem("karaoketrainer-test-asr"); return j ? JSON.parse(j) : null; } catch (e) { return null; } }
 
+      // Some recognized words are shown faint or left out (lyrics.js wordsFromAsr: how sure Whisper was)
+      function unsure(L, asr) { const u = L.unsureCount(asr); return u.hidden + u.low > 0; }
       // Words from what Whisper heard (and the pasted lyrics, if any), snapped to the melody
       function buildWords(L, s, asr, text) {
         const words = text ? L.alignLyrics(text, asr || [], L.voicedSpan(s.line)) : L.wordsFromAsr(asr || []);
@@ -3288,7 +3293,7 @@
             if (song !== s) return;
             if (lyrics) pushUndo();
             lyrics = rec;
-            setLyrState(!rec.words.length ? t("lyr.st.none") : (text ? t("lyr.st.fitted", { n: rec.words.length }) : t("lyr.st.done", { n: rec.words.length })) + (msg.language ? " " + langNote(msg.language, msg.detected) : "") + (msg.words === false ? " " + t("lyr.st.wordsOnly") : ""));
+            setLyrState(!rec.words.length ? t("lyr.st.none") : (text ? t("lyr.st.fitted", { n: rec.words.length }) : t("lyr.st.done", { n: rec.words.length })) + (msg.language ? " " + langNote(msg.language, msg.detected) : "") + (msg.words === false ? " " + t("lyr.st.wordsOnly") : "") + (!text && rec.words.length && unsure(L, asr) ? " " + t("lyr.st.unsure") : ""));
             renderLyr();
             return;
           }
@@ -3441,7 +3446,8 @@
             text += "…";
             if (c.measureText(text).width > room) continue;
           }
-          c.fillStyle = on ? "#000" : past ? "#737373" : "#404040";
+          // A word Whisper was unsure of: faint (until fixed)
+          c.fillStyle = wd.low ? (on ? "#525252" : "#b5b5b5") : on ? "#000" : past ? "#737373" : "#404040";
           c.fillText(text, x0 + 2, ty);
         }
         c.restore();
@@ -3467,7 +3473,7 @@
         const l = lines[li];
         for (let i = l.from; i <= l.to; i++) {
           if (i > l.from && LATIN_END.test(words[i - 1].t) && LATIN_START.test(words[i].t)) nowEl.appendChild(document.createTextNode(" "));
-          const sp = el("span", i === cur ? "on" : i <= last ? "done" : "", words[i].t);
+          const sp = el("span", (i === cur ? "on" : i <= last ? "done" : "") + (words[i].low ? " low" : ""), words[i].t);
           nowEl.appendChild(sp);
         }
         $("karaNext").textContent = li + 1 < lines.length ? joinWords(words, lines[li + 1].from, lines[li + 1].to) : "";
@@ -3569,7 +3575,7 @@
         if (!(await askDlg($("wordDlg"), "wordOk", "wordCancel"))) return;
         if (!lyrics || lyrics.words !== words) return;
         const text = $("wordText").value.trim(), br = i === 0 || $("wordBr").checked;
-        if (text === w.t && br === !!w.br) return;
+        if (text === w.t && br === !!w.br && !w.low) return;
         pushUndo();
         const copy = lyrics.words.map(function (x) { return Object.assign({}, x); });
         if (!text) {
@@ -3579,6 +3585,7 @@
         } else {
           copy[i].t = text;
           copy[i].br = br;
+          delete copy[i].low; // checked by you: no longer faint
         }
         lyrics.words = copy;
         lyrChanged();
