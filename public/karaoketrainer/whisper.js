@@ -10,17 +10,23 @@
 // time (lyrics.js speechSegments()): that skips the intro and interludes, and keeps Whisper from making up words
 // in silence.
 //
+// Context across the pieces: each piece is given the end of the text heard before (PROMPT_TOKENS, after
+// <|startofprev|>, as Whisper's own "condition on previous text" does), so the words fit what came before. A piece
+// Whisper was unsure of, or that ran into a loop, is not passed on.
+// How sure Whisper was of each word (p in the chunks): the probability of each token it chose, read by a logits
+// processor that runs last (sureList()), mapped to the words by lyrics.js wordProbs().
+//
 // Messages from the page:
 //   { type: "run", left, right: Int16Array (44.1 kHz vocal), line: Float32Array, duration, model: { id, repo, dtype },
 //     device: "webgpu" | "wasm", language: "ja" | "en" | null (detect), fallback: "ja" | "en" (the page's language,
 //     when detecting fails), fake?: chunks (tests only) }
 // Messages to the page:
 //   { type: "progress", stage: "download", loaded, total } | { stage: "init" } | { stage: "transcribe", done, total } (seconds)
-//   { type: "done", chunks: [{ text, timestamp: [start, end] }] (seconds of the song), words: true | false (false:
+//   { type: "done", chunks: [{ text, timestamp: [start, end], p? }] (seconds of the song; p: 0–1), words: true | false (false:
 //     only sentence timings were available, spread over the characters), language: "ja" | "en" | …, detected: bool }
 //   { type: "error", code: "nomodel" | "offline" | "download" | "memory" | "gpu" | "run", stage, message }
 
-import { speechSegments, splitLyrics } from "./lyrics.js";
+import { speechSegments, splitLyrics, keptSteps, wordProbs, voicedShare, dropLoops, LOW_P, HIDE_P } from "./lyrics.js";
 
 // Keep in sync with WHISPER_DIR / WHISPER_CACHE in index.html, KEEP / CDN in sw.js and scripts/fetch-whisper.mjs
 const TF_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
@@ -210,6 +216,75 @@ async function detectLanguage(T, asr, audio, segs) {
   return m ? m[1] : null;
 }
 
+// ---------- Context and confidence ----------
+// The end of the text heard so far, given before the next piece (tokens; Whisper allows up to 223)
+const PROMPT_TOKENS = 96;
+// The decoder input for a piece: <|startofprev|> text <|startoftranscript|> <|lang|> <|transcribe|>, or null
+// (no context, or the model lacks a token: Transformers.js then builds the usual start itself)
+function promptIds(asr, language, text) {
+  const cfg = asr.model.generation_config || {};
+  text = String(text || "").trim();
+  if (!text || !cfg.is_multilingual) return null;
+  const tk = asr.tokenizer;
+  let prev = cfg.prev_sot_token_id;
+  if (prev == null) { try { prev = tk._tokenizer.token_to_id("<|startofprev|>"); } catch (e) {} }
+  const sot = cfg.decoder_start_token_id;
+  const lang = cfg.lang_to_id && cfg.lang_to_id["<|" + language + "|>"];
+  const task = cfg.task_to_id && cfg.task_to_id.transcribe;
+  if (prev == null || sot == null || lang == null || task == null) return null;
+  let ids;
+  try { ids = Array.from(tk.encode(" " + text, { add_special_tokens: false }), Number); } catch (e) { return null; }
+  if (!ids.length) return null;
+  return [Number(prev), ...ids.slice(-PROMPT_TOKENS), Number(sot), Number(lang), Number(task)];
+}
+// A logits processor list for one call of the pipeline whose last processor notes, at each step, the token greedy
+// decoding takes (the highest) and its probability after all the other processors. Transformers.js adds its own
+// Whisper processors with push() after this list is made: they go in before the note-taker.
+function sureList(steps) {
+  const note = (inputIds, logits) => {
+    const row = logits[0].data;
+    let max = -Infinity, arg = -1;
+    for (let i = 0; i < row.length; i++) if (row[i] > max) { max = row[i]; arg = i; }
+    let sum = 0;
+    if (max > -Infinity) for (let i = 0; i < row.length; i++) { const v = row[i]; if (v > -Infinity) sum += Math.exp(v - max); }
+    steps.push({ n: inputIds[0].length, tok: arg, p: sum ? 1 / sum : 0 });
+    return logits;
+  };
+  return {
+    processors: [note],
+    push(x) { this.processors.splice(this.processors.length - 1, 0, x); },
+    extend(xs) { for (const x of xs) this.push(x); },
+    [Symbol.iterator]() { return this.processors.values(); },
+  };
+}
+// p for each chunk of one pipeline call (null where it cannot be told)
+function chunkProbs(asr, steps, chunks) {
+  try {
+    const cfg = asr.model.generation_config || {};
+    const eos = Number(Array.isArray(cfg.eos_token_id) ? cfg.eos_token_id[0] : cfg.eos_token_id);
+    const tsBegin = Number(cfg.no_timestamps_token_id) + 1;
+    if (!(eos > 0) || !(tsBegin > 1) || !steps.length) return chunks.map(() => null);
+    const kept = keptSteps(steps, eos, tsBegin);
+    return wordProbs(kept, eos, (ids) => asr.tokenizer.decode(ids, { skip_special_tokens: true }), chunks.map((c) => c.text));
+  } catch (e) {
+    console.warn("Word probabilities not available", e);
+    return chunks.map(() => null);
+  }
+}
+
+// The context after a piece: its words added (those where somebody sings and Whisper was not very unsure), unless
+// Whisper was unsure of the piece on the whole or it ran into a loop: then the context before is kept
+function nextContext(context, added, line) {
+  const kept = added.filter((c) => voicedShare(line, c.timestamp[0], c.timestamp[1]) >= 0.1);
+  if (!kept.length) return context;
+  const looped = dropLoops(kept.map((c) => ({ s: c.timestamp[0] }))).length < kept.length;
+  const ps = kept.filter((c) => c.p != null).map((c) => c.p);
+  const mean = ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 1;
+  if (looped || mean < LOW_P) return context;
+  const text = context + kept.filter((c) => !(c.p < HIDE_P)).map((c) => c.text).join("");
+  return text.slice(-400);
+}
+
 // ---------- Recognition ----------
 // Sentence timings only (a model without word timestamps): each sentence spread over its characters / words
 function spread(chunks) {
@@ -223,7 +298,7 @@ function spread(chunks) {
     let at = s;
     words.forEach((w, i) => {
       const d = ((e - s) * weight[i]) / all;
-      out.push({ text: w.t, timestamp: [at, at + d] });
+      out.push(c.p != null ? { text: w.t, timestamp: [at, at + d], p: c.p } : { text: w.t, timestamp: [at, at + d] });
       at += d;
     });
   }
@@ -283,13 +358,26 @@ async function run(msg) {
     post({ type: "progress", stage: "transcribe", done: 0, total, language, detected });
     const chunks = [];
     let words = true, done = 0, lastEnd = -Infinity;
+    let context = "", useContext = true;
     for (const [s, e] of segs) {
       const piece = audio.subarray(Math.floor(s * RATE), Math.min(audio.length, Math.ceil(e * RATE)));
       const opts = { task: "transcribe", language };
-      let out;
+      let out, steps = [];
       if (words) {
+        // With the text heard before (word timestamps only: Transformers.js strips the context from the words
+        // there, not from sentence timestamps)
+        const prompt = useContext ? promptIds(asr, language, context) : null;
+        const call = (ids) => { steps = []; return asr(piece, { ...opts, return_timestamps: "word", logits_processor: sureList(steps), ...(ids ? { decoder_input_ids: ids } : {}) }); };
         try {
-          out = await asr(piece, { ...opts, return_timestamps: "word" });
+          try {
+            out = await call(prompt);
+          } catch (err) {
+            if (!prompt || /attention|alignment_heads|token_timestamps/i.test(String((err && err.message) || err))) throw err;
+            // Something about the context failed: without it from here on
+            console.warn("Recognition with the text before failed, going on without it", err);
+            useContext = false;
+            out = await call(null);
+          }
         } catch (err) {
           // A model exported without cross attentions has no word timestamps: sentences from here on
           if (!/attention|alignment_heads|token_timestamps/i.test(String((err && err.message) || err))) throw err;
@@ -297,18 +385,25 @@ async function run(msg) {
           words = false;
         }
       }
-      if (!words) out = await asr(piece, { ...opts, return_timestamps: true });
+      if (!words) { steps = []; out = await asr(piece, { ...opts, return_timestamps: true, logits_processor: sureList(steps) }); }
       let got = (out && out.chunks) || [];
+      const probs = chunkProbs(asr, steps, got);
+      got = got.map((c, i) => (probs[i] != null ? { ...c, p: probs[i] } : c));
       if (!words) got = spread(got);
+      const added = [];
       for (const c of got) {
         const ts = c.timestamp || [];
         const a = (ts[0] != null ? ts[0] : 0) + s;
         const b = ts[1] != null ? ts[1] + s : a + 0.3;
         // The pieces overlap a little (padding): a word already taken from the piece before is skipped
         if ((a + b) / 2 < lastEnd) continue;
-        chunks.push({ text: c.text, timestamp: [a, Math.min(b, e)] });
+        const ch = { text: c.text, timestamp: [a, Math.min(b, e)] };
+        if (c.p != null) ch.p = c.p;
+        chunks.push(ch);
+        added.push(ch);
       }
       if (chunks.length) lastEnd = chunks[chunks.length - 1].timestamp[1];
+      context = nextContext(context, added, msg.line);
       done += e - s;
       post({ type: "progress", stage: "transcribe", done, total });
     }
