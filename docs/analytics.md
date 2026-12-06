@@ -28,8 +28,8 @@
 | `kt_engaged` | `seconds`, `play_seconds` | ページが隠れたとき・閉じたとき。前回から、ページが見えていた秒数と音が鳴っていた秒数 |
 | `kt_open` | `kind`（拡張子）, `result`（new / saved / too-big / too-long / read-error / decode-error）, `minutes`, `take`（保存した録音があるか yes / no） | 曲のファイルを選んだとき・保存した曲を開いたとき |
 | `kt_separate` | `result`（ok / cancel / later / offline / worker / エラーのコード）, `mode`, `backend`（webgpu / wasm<スレッド数>[-safe]）, `tries`, `model_cached`, `seconds`, `minutes`, `stage` | 分離が終わったとき（失敗・中止を含む） |
-| `kt_sing` | `seconds`（声が取れた秒数）, `semis`, `tempo`, `demo`, `strict` | 歌い終わって答え合わせが出たとき |
-| `kt_mp3` | `result`（ok / cancel / error）, `voice`, `original`（yes / no）, `semis`, `tempo`, `minutes` | 答え合わせの「保存（MP3）」 |
+| `kt_sing` | `seconds`（声が取れた秒数）, `semis`, `tempo`, `demo`, `strict` | 歌い終わったとき（録音を残した曲を開いたときは送らない） |
+| `kt_mp3` | `result`（ok / cancel / error）, `voice`, `original`（yes / no）, `semis`, `tempo`, `minutes` | テンポの下の「保存（MP3）」（歌ったあと） |
 
 イベント名を足すときは `kt_` で始める（GA4 はドメインで 1 つなので、アプリで分けるため）。パラメーターの名前はほかのアプリと同じものを使い回す（GA4 のカスタム定義はディメンション・指標それぞれ 50 個まで）。
 

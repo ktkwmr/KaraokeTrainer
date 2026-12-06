@@ -81,25 +81,24 @@ export default {
 
 <h2 id="results">Looking back</h2>
 <figure class="shot">
-  ${img("en", "results", "How you sang: “Save (MP3)” with a note that the MP3 is for personal use only.")}
+  ${img("en", "results", "After singing: the Vocal, Accompaniment and My voice sliders with their mute buttons, Key, Tempo, and under them “Save (MP3)” with a note that the MP3 is for personal use only.")}
   <figcaption>After singing the demo song (a take of the demo song is not kept on this device).</figcaption>
 </figure>
 <ul>
   <li><b>Your line stays</b> over the melody, with the bars you sang on pitch filled in green, so you can scroll back and see where you went flat or sharp. To sing a part again, scroll or seek there and press “Sing”.</li>
-  <li><b>Listen again</b> – while the results are open, ▶ plays your recording with the song, and a “My voice” slider appears under “Vocal” and “Accompaniment”, so you can set each volume and mute each one. The vocal and accompaniment stay as you set them for singing: if you sang with the vocal muted, you hear your voice in its place; turn it on to hear both. The same buttons are used the next time you sing.</li>
+  <li><b>Listen again</b> – after you sing (until you sing again or change the song), ▶ plays your recording with the song, and a “My voice” slider appears under “Vocal” and “Accompaniment”, so you can set each volume and mute each one. The vocal and accompaniment stay as you set them for singing: if you sang with the vocal muted, you hear your voice in its place; turn it on to hear both. The same buttons are used the next time you sing.</li>
   <li><b>Your last take is kept</b> on this device with the song, by itself, and opens with the song next time: your line and your voice are there right away. Only the last take of each song is kept: singing again replaces it. <b>“Delete the recording”</b> at the right end of the “Sing” row deletes it (the song stays).</li>
-  <li><b>Save (MP3)</b> saves the mix you hear as one MP3 file (192 kbps): the vocal, the accompaniment and your voice at their volumes and mutes, in the key and tempo you hear. It covers the whole song. Mute “My voice” to save just the song in your key and tempo.</li>
+  <li><b>Save (MP3)</b> (under “Tempo”, shown after you sing) saves the mix you hear as one MP3 file (192 kbps): the vocal, the accompaniment and your voice at their volumes and mutes, in the key and tempo you hear. It covers the whole song. Mute “My voice” to save just the song in your key and tempo.</li>
 </ul>
 <p>The app shows no score or percentage. The melody line is made by AI from the separated vocals, so it can be wrong in places, and a number made from it and your singing would not be a fair answer. Use your line and your own ears instead.</p>
 <div class="note"><p><b>The MP3 is for your personal use only.</b> It contains the song, and the rights to the song belong to its rights holders. Use it to listen back to your own practice, and do not upload it to video or social media sites, send it to others, or distribute it. The app asks you to confirm this each time, and writes it into the file's tag (comment).</p></div>
-<p>The numbers are a guide for practice, not a score. The line and the list tell you more: where you go flat at the end of a long note, which jump you overshoot, which phrase starts late.</p>
 
 <h2 id="practice">Vocal volume, key and tempo</h2>
 <ul>
   <li><b>Vocal</b> – 0% is karaoke (the accompaniment only), 100% is the original. In between, the singer becomes a quiet guide: useful while you are learning a song, then turn it down to 0%.</li>
   <li><b>Accompaniment</b> – the volume of everything else.</li>
   <li><b>Mute</b> – the speaker button next to each slider turns that part off and on again without losing its volume. Double-tap (or double-click) a slider to set it back to 100%.</li>
-  <li><b>Key</b> – − / + moves the whole song down or up a semitone at a time, up to 6, without changing the tempo. The grey bars move with it. On the results, your recorded voice moves with it too, so you can hear a take in another key (a change of more than 2 or 3 semitones may make your voice sound a little processed). It takes a few seconds to prepare.</li>
+  <li><b>Key</b> – − / + moves the whole song down or up a semitone at a time, up to 6, without changing the tempo. The grey bars move with it. After you sing, your recorded voice moves with it too, so you can hear a take in another key (a change of more than 2 or 3 semitones may make your voice sound a little processed). It takes a few seconds to prepare.</li>
   <li><b>Tempo</b> – the slider makes the song slower or faster from 50% to 150% in 1% steps, and − / + by 5%, without changing the key; double-tap the slider for 100%. It is prepared a moment after you stop moving it (the progress is shown under it, as for the key). Learn a fast passage at 80%, then bring it back to 100%. The bars and the beat lines stay with the song. It cannot be changed while you sing. On the results, your recorded voice follows the tempo too (after a few seconds to prepare), so you can listen to a take sung at 80% at 100%, and “Save (MP3)” saves it at the tempo you hear.</li>
 </ul>
 
@@ -204,31 +203,30 @@ export default {
   <li><b>ヘッドホンをつけます。</b>スピーカーだとマイクが曲の音も拾い、原曲の歌手の声があなたの線に混ざります。有線のヘッドホンがおすすめです。Bluetooth のヘッドホンでは遅れが出ます（<a href="#delay">遅延の補正</a>で合わせられます）。</li>
   <li><b>「歌う」を押します。</b>初回はブラウザがマイクの使用を確認するので、許可してください。曲がいまの位置から始まります。</li>
   <li><b>一緒に歌います。</b>歌うとあなたの線が描かれます。</li>
-  <li><b>「歌うのをやめる」を押す</b>（一時停止する、曲が終わる、でも同じ）と答え合わせが出ます。</li>
+  <li><b>「歌うのをやめる」を押す</b>（一時停止する、曲が終わる、でも同じ）と、線と録音が残って答え合わせができます。</li>
 </ol>
 <p><b>オクターブについて：</b>原曲の歌手より1オクターブ低く（または高く）歌うことはよくあります（男性が女性の曲を歌う場合など）。これは正解として判定します。歌いはじめの数秒であなたのオクターブを判定し、メロディの隣に線を描きます。オクターブは線を描く高さを決めるだけで、判定には関係しません。</p>
 
 <h2 id="results">答え合わせ</h2>
 <figure class="shot">
-  ${img("ja", "results", "答え合わせの画面。「保存（MP3）」のボタンと、MP3 は個人の練習用だけという注意書き。")}
+  ${img("ja", "results", "歌ったあとの画面。ボーカル・伴奏・自分の声のスライダーとミュートのボタン、キー、テンポ、その下に「保存（MP3）」のボタンと、MP3 は個人の練習用だけという注意書き。")}
   <figcaption>デモ曲を歌ったあと（デモ曲の録音は端末に残りません）。</figcaption>
 </figure>
 <ul>
   <li><b>自分の線が残ります</b>。メロディに重なったまま、音程が合っていたバーは緑に塗られているので、戻って見れば、どこで高すぎたか・低すぎたかがわかります。歌い直すときは、そこまでスクロールかシークして「歌う」を押します。</li>
-  <li><b>聴き直す</b> ― 答え合わせを開いている間は、▶ で録音した自分の声が曲と一緒に流れ、「ボーカル」「伴奏」の下に「自分の声」のスライダーが出て、それぞれの音量とミュートを別々に変えられます。ボーカル・伴奏は歌ったときの設定のままです。ボーカルをミュートして歌ったなら自分の声がその代わりに聞こえ、オンにすると重ねて聴けます。ここで変えた設定は次に歌うときにもそのまま使います。</li>
+  <li><b>聴き直す</b> ― 歌ったあと（もう一度歌うか曲を替えるまで）は、▶ で録音した自分の声が曲と一緒に流れ、「ボーカル」「伴奏」の下に「自分の声」のスライダーが出て、それぞれの音量とミュートを別々に変えられます。ボーカル・伴奏は歌ったときの設定のままです。ボーカルをミュートして歌ったなら自分の声がその代わりに聞こえ、オンにすると重ねて聴けます。ここで変えた設定は次に歌うときにもそのまま使います。</li>
   <li><b>直前の録音は自動で残ります</b>（曲と一緒にこの端末に保存）。次にその曲を開くと一緒に開き、線を見たり聴き直したりできます。残るのは各曲の直前の1回分だけで、もう一度歌うと置き換わります。「歌う」の列の右端の<b>「録音を削除」</b>で消せます（曲は残ります）。</li>
-  <li><b>保存（MP3）</b>で、聞こえているとおりのミックス（ボーカル・伴奏・自分の声の音量とミュート、キーとテンポのとおり）を 1 つの MP3 ファイル（192 kbps）にします。保存するのは曲の全体です。「自分の声」をミュートすれば、選んだキー・テンポの曲だけを保存できます。</li>
+  <li><b>保存（MP3）</b>（「テンポ」の下。歌ったあとに出ます）で、聞こえているとおりのミックス（ボーカル・伴奏・自分の声の音量とミュート、キーとテンポのとおり）を 1 つの MP3 ファイル（192 kbps）にします。保存するのは曲の全体です。「自分の声」をミュートすれば、選んだキー・テンポの曲だけを保存できます。</li>
 </ul>
 <p>点数や一致率は出しません。メロディの線は分離したボーカルから AI で作っているので、ところどころ間違うことがあり、それとあなたの歌を比べた数字は正しい答えになるとは限らないためです。自分の線と自分の耳で確かめてください。</p>
 <div class="note"><p><b>MP3 は個人の練習用にだけ使ってください。</b>曲が入っていて、曲の権利は権利者にあります。自分の練習を聴き返すためだけに使い、動画サイトや SNS への投稿、ほかの人に送ること、配布はしないでください。保存のたびに確認が出て、ファイルのタグ（コメント）にも書き込まれます。</p></div>
-<p>数字は練習の目安で、点数ではありません。線と一覧のほうが多くを教えてくれます。伸ばした音の終わりで下がる、跳ぶ音で行き過ぎる、歌い出しが遅れる、といったクセが見えてきます。</p>
 
 <h2 id="practice">ボーカルの音量・キー・テンポ</h2>
 <ul>
   <li><b>ボーカル</b> ― 0%でカラオケ（伴奏だけ）、100%で原曲どおり。間にすると歌手の声が小さなガイドになります。覚えるまではガイドを残し、慣れたら0%に。</li>
   <li><b>伴奏</b> ― ボーカル以外の音量。</li>
   <li><b>ミュート</b> ― 各スライダーの横のスピーカーのボタンで、音量を変えずにそのパートを消したり戻したりできます。スライダーをダブルタップ（ダブルクリック）すると 100% に戻ります。</li>
-  <li><b>キー</b> ― − / ＋ で、テンポを変えずに曲全体を半音ずつ、最大6半音まで上げ下げします。グレーのバーも一緒に動きます。答え合わせでは録音した自分の声も一緒に変わるので、別のキーで聴き直せます（2〜3 半音より大きく変えると、声が少し加工された感じになることがあります）。準備に数秒かかります。</li>
+  <li><b>キー</b> ― − / ＋ で、テンポを変えずに曲全体を半音ずつ、最大6半音まで上げ下げします。グレーのバーも一緒に動きます。歌ったあとは録音した自分の声も一緒に変わるので、別のキーで聴き直せます（2〜3 半音より大きく変えると、声が少し加工された感じになることがあります）。準備に数秒かかります。</li>
   <li><b>テンポ</b> ― スライダーで 1% ずつ、− / ＋ で 5% ずつ、キーを変えずに曲を 50%〜150% の間で遅く・速くします。スライダーをダブルタップすると 100% に戻ります。動かし終えて少しすると準備が始まり、その下に進み具合が出ます（キーを変えたときも同じ場所に出ます）。速いところは 80% で覚えてから 100% に戻す、という使い方ができます。バーと拍の線も曲と一緒に動きます。歌っている間は変えられません。答え合わせでは録音した自分の声もテンポに合わせて変わるので（準備に数秒かかります）、80% で歌った録音を 100% で聴き直すこともできます。「保存（MP3）」も聞こえているテンポで保存します。</li>
 </ul>
 

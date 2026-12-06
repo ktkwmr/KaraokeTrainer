@@ -88,7 +88,7 @@ await page.waitForFunction(() => document.querySelector("#singBtn").getAttribute
 await page.waitForTimeout(9000);
 if (SHOTS) await page.screenshot({ path: join(SHOTS, "2-singing.png") });
 await page.click("#singBtn");
-await page.waitForSelector("#results:not([hidden])");
+await page.waitForSelector("#saveRow:not([hidden])");
 // Your octave is found by itself (no menu): read from the take kept on this device
 const oct = await page.evaluate(() => new Promise((res) => {
   const tryRead = () => {
@@ -110,11 +110,14 @@ const greens = () => page.evaluate(() => {
 });
 await page.waitForTimeout(300);
 const res = await greens();
-const noScore = await page.evaluate(() => !document.querySelector("#resMatch, #resBias, #resNote, #worst"));
+const noScore = await page.evaluate(() => {
+  const save = document.querySelector("#saveRow"), tempo = document.querySelector("#tempoRange").closest(".row");
+  return !document.querySelector("#results, #resMatch, #resBias, #resNote, #worst") && tempo.nextElementSibling === save && save.contains(document.querySelector("#mp3Btn"));
+});
 console.log("     roll pixels:", JSON.stringify(res), "octave:", oct);
 const noOctMenu = await page.evaluate(() => !document.querySelector("#octSel, #prevBtn"));
 if (oct === -1 && noOctMenu) ok("octave detected as lower (no octave menu, no \"See the last take\")"); else fail("octave: " + JSON.stringify({ oct, noOctMenu }));
-if (noScore) ok("results: no percentage, no list of the parts that went off"); else fail("results still show a score or a list");
+if (noScore) ok("after singing: no results area (no percentage, no list); \"Save (MP3)\" right under Tempo"); else fail("after singing: a results area is still there, or Save is not under Tempo");
 if (res.g > 500 && res.g > res.r) ok("on pitch: green on the roll (" + res.g + " green / " + res.r + " red px)"); else fail("on pitch: too little green: " + JSON.stringify(res));
 // Usage events (Zaraz stand-in): the song opened, separated, and the take's results; never the file name
 {
@@ -125,7 +128,7 @@ if (res.g > 500 && res.g > res.r) ok("on pitch: green on the roll (" + res.g + "
 }
 if (SHOTS) await page.screenshot({ path: join(SHOTS, "3-results.png"), fullPage: true });
 
-// Delay correction: above "My vocal range" (not on the results, not in the settings), "Measure the delay" first,
+// Delay correction: above "My vocal range" (not in the settings), "Measure the delay" first,
 // then the slider. A change moves the take
 // (the line drawn on the roll); back to the value it was sung with restores it.
 const setDelay = (v) => page.evaluate((v) => { const r = document.querySelector("#latency"); r.value = v; r.dispatchEvent(new Event("input")); }, v);
@@ -169,7 +172,7 @@ else fail(`MP3: tag ${tagged}, frame ${frame}, comment ${comment}, ${mp3.length}
 await page.click("#playBtn"); // play again
 
 // The results stay open (no Close button, so the recording can't be lost by accident) until the next take
-const still = await page.evaluate(() => ({ open: !document.querySelector("#results").hidden, mine: !document.querySelector("#mineVol").hidden, close: !!document.querySelector("#resClose") }));
+const still = await page.evaluate(() => ({ open: !document.querySelector("#saveRow").hidden, mine: !document.querySelector("#mineVol").hidden, close: !!document.querySelector("#resClose") }));
 if (still.open && still.mine && !still.close) ok("results stay open with my voice, no Close button"); else fail("results: " + JSON.stringify(still));
 // The vocal muted on the results is muted for the next take too (one setting, as for the accompaniment), and
 // stays so after it; the worklet gets a vocal gain of 0 while singing
@@ -177,7 +180,7 @@ await page.click("#vocalMute");
 await page.click("#singBtn"); await page.waitForTimeout(1500);
 const singMute = await page.evaluate(() => ({ pressed: document.querySelector("#vocalMute").getAttribute("aria-pressed"), saved: JSON.parse(localStorage.getItem("karaoketrainer-state")).vocalMute }));
 await page.waitForTimeout(1500); await page.click("#singBtn");
-await page.waitForSelector("#results:not([hidden])");
+await page.waitForSelector("#saveRow:not([hidden])");
 const afterMute = await page.getAttribute("#vocalMute", "aria-pressed");
 if (singMute.pressed === "true" && singMute.saved === true && afterMute === "true") ok("vocal muted on the results: muted while singing the next take and after it");
 else fail("vocal mute across takes: " + JSON.stringify({ singMute, afterMute }));
@@ -261,7 +264,7 @@ else fail("tempo slider: " + JSON.stringify({ busyNow, started }));
   await page.waitForTimeout(3000);
   const dis = await page.evaluate(() => document.querySelector("#tempoUp").disabled && document.querySelector("#tempoDown").disabled);
   await page.click("#singBtn");
-  await page.waitForSelector("#results:not([hidden])");
+  await page.waitForSelector("#saveRow:not([hidden])");
   const after = await page.evaluate(() => ({ note: !document.querySelector("#cmpTempo").hidden, up: document.querySelector("#tempoUp").disabled }));
   if (dis && !after.note && !after.up) ok(`take at 90%: tempo locked while singing, my voice plays`); else fail("take at 90%: " + JSON.stringify({ dis, after }));
   await page.waitForFunction(() => new Promise((res) => {
@@ -344,7 +347,7 @@ await page.waitForSelector("#recent .open");
 await page.click("#recent .open");
 await page.waitForSelector("#practice:not(.ghost)");
 // The last take opens with the song
-await page.waitForSelector("#results:not([hidden])");
+await page.waitForSelector("#saveRow:not([hidden])");
 ok("opened offline from this device with its last take");
 await page.waitForTimeout(500);
 const after = await lineOf();
@@ -370,7 +373,7 @@ if (tNow !== "0:00") ok("plays offline (" + tNow + ")"); else fail("did not play
 await page.click("#delTakeBtn");
 await page.waitForSelector("#confirmDlg[open]");
 await page.click("#confirmOk");
-await page.waitForSelector("#results", { state: "hidden" });
+await page.waitForSelector("#saveRow", { state: "hidden" });
 {
   const k = await takesIn();
   const st = await page.evaluate(() => ({ prev: false, mine: !document.querySelector("#mineVol").hidden, recent: document.querySelector("#recent").innerText }));
