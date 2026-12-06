@@ -102,6 +102,10 @@ await page.waitForSelector("#kara:not([hidden])", { timeout: 20000 });
   else fail("recognized words: " + JSON.stringify(rec && rec.words));
   if (await page.isVisible(".rollwrap.lyr")) ok("lyrics lane under the notes; state: " + (await page.textContent("#lyrState")));
   else fail("no lyrics lane");
+  if (await page.isVisible("#lyrRow .beta")) ok("lyrics marked as beta: " + (await page.textContent("#lyrRow .beta")));
+  else fail("no beta label on the lyrics");
+  if (await page.isHidden("#lyrProg")) ok("lyrics progress hidden when done");
+  else fail("lyrics progress still shown: " + (await page.textContent("#lyrProg")));
 }
 // Paste mode: the right lyrics (in katakana and with a line break) take the recognized timing
 await page.click("#lyrPaste");

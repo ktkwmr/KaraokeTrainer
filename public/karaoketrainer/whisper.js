@@ -164,6 +164,7 @@ async function toDownload(model) {
   let cache = null;
   try { cache = await caches.open(MODEL_CACHE); } catch (e) {}
   for (const [name, f] of Object.entries(model.files)) {
+    if (!/^onnx\//.test(name)) continue; // the weights only (index.html: whisperMissing)
     let hit = null;
     try { hit = cache && (await cache.match(base + model.repo + "/" + name)); } catch (e) {}
     if (!hit) total += f.bytes;

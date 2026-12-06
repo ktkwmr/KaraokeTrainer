@@ -50,8 +50,10 @@ const MODELS = [
   { id: "small", repos: ["onnx-community/whisper-small_timestamped"], gpu: false,
     dtype: { encoder_model: ["q8", "fp32"], decoder_model_merged: ["q8", "fp32"] } },
 ];
-// JSON files Transformers.js may read for a Whisper model
-const CONFIGS = /^(config|generation_config|preprocessor_config|tokenizer|tokenizer_config|special_tokens_map|added_tokens|normalizer|vocab)\.json$|^merges\.txt$/;
+// JSON files Transformers.js reads for a Whisper model (4.x: config, generation config, preprocessor / processor
+// config, tokenizer). Not vocab.json, merges.txt, normalizer.json…: never asked for, so never cached, and the app
+// counted them as still to download every time (2026-12-06)
+const CONFIGS = /^(config|generation_config|preprocessor_config|processor_config|tokenizer|tokenizer_config)\.json$/;
 
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };

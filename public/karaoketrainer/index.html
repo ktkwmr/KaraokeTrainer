@@ -197,6 +197,8 @@
     .kara .next { min-height: 1.6em; font-size: 14px; color: var(--subtle); }
     @media (max-width: 560px) { .kara .now { font-size: 17px; } .kara .next { font-size: 13px; } }
     .row .full { flex-basis: 100%; }
+    .beta { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 9px; font-size: 10px; font-weight: 700; letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }
+    .lyrprog { gap: 4px; }
     .lyropts summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); }
     .lyropts .setrow { margin-top: 8px; }
     .lyropts .setrow .label { min-width: 5em; }
@@ -418,11 +420,17 @@
           </div>
           <div class="row" id="lyrRow">
             <span class="label" data-i18n="lyr.label">Lyrics</span>
+            <span class="beta" data-i18n="lyr.beta" data-i18n-attr="title:lyr.betaTip" title="Still being improved: recognition makes mistakes">Beta</span>
             <button class="chip" id="lyrRun" type="button" data-i18n="lyr.run">Recognize the lyrics (AI)</button>
             <button class="chip" id="lyrPaste" type="button" data-i18n="lyr.paste">Paste the lyrics</button>
             <button class="chip" id="lyrShow" type="button" aria-pressed="true" data-i18n="lyr.show">Show</button>
             <button class="chip" id="lyrEdit" type="button" aria-pressed="false" data-i18n="lyr.edit">Fix</button>
             <button class="chip" id="lyrUndo" type="button" data-i18n="lyr.undo" disabled>Undo</button>
+            <div class="progress lyrprog full" id="lyrProg" hidden>
+              <span class="stage" id="lyrProgStep"></span>
+              <div class="bar" id="lyrProgBar"><div></div></div>
+              <span class="detail" id="lyrProgDetail"></span>
+            </div>
             <p class="hint full" id="lyrState" aria-live="polite" hidden></p>
             <p class="hint full" id="lyrHint" data-i18n="lyr.hint">Recognized lyrics are a draft. For the right words, use “Paste the lyrics”: the app fits them to the singing. Lyrics are kept only on this device.</p>
             <details class="full lyropts">
@@ -861,13 +869,20 @@
           "lyr.dlg.size": "Download, first time only: about {mb} MB",
           "lyr.dlg.ok": "Start",
           "lyr.st.prep": "Getting ready…",
-          "lyr.st.download": "Downloading the lyrics model… {pct}% ({got} / {mb} MB)",
-          "lyr.st.lib": "Loading the speech recognition…",
-          "lyr.st.init": "Preparing the speech recognition…",
-          "lyr.st.detect": "Finding the language of the singing…",
+          "lyr.beta": "Beta",
+          "lyr.betaTip": "Still being improved: recognition makes mistakes",
+          "lyr.step": "Step {i} of {n}: {what}",
+          "lyr.step.download": "downloading the model (first time only)",
+          "lyr.step.prep": "preparing the recognition",
+          "lyr.step.run": "recognizing the lyrics",
+          "lyr.pr.download": "{pct}% · {got} / {mb} MB",
+          "lyr.pr.prep": "Loading the model into memory: this can take a minute.",
+          "lyr.pr.detect": "Finding the language of the singing…",
+          "lyr.pr.run": "{pct}% of the singing",
+          "lyr.pr.left": "about {min} min left",
+          "lyr.pr.leftShort": "less than a minute left",
           "lyr.st.lang": "Language: {name}.",
           "lyr.st.langAuto": "Language: {name} (detected; if wrong, choose it in “Recognition settings” and recognize again).",
-          "lyr.st.run": "Recognizing the lyrics… {pct}%",
           "lyr.st.done": "{n} words on the timeline. Recognized lyrics are a draft.",
           "lyr.st.fitted": "The pasted lyrics are fitted to the singing ({n} words).",
           "lyr.st.spread": "Without recognition, the pasted lyrics are spread over the singing: fix their timing by dragging.",
@@ -1164,13 +1179,20 @@
           "lyr.dlg.size": "ダウンロード（初回のみ）：約{mb}MB",
           "lyr.dlg.ok": "始める",
           "lyr.st.prep": "準備しています…",
-          "lyr.st.download": "歌詞のモデルをダウンロードしています… {pct}%（{got} / {mb} MB）",
-          "lyr.st.lib": "音声認識を読み込んでいます…",
-          "lyr.st.init": "音声認識を準備しています…",
-          "lyr.st.detect": "歌の言語を判定しています…",
+          "lyr.beta": "ベータ",
+          "lyr.betaTip": "改良中の機能です。認識には誤りがあります",
+          "lyr.step": "手順 {i}/{n}：{what}",
+          "lyr.step.download": "モデルのダウンロード（初回のみ）",
+          "lyr.step.prep": "認識の準備",
+          "lyr.step.run": "歌詞の認識",
+          "lyr.pr.download": "{pct}%・{got} / {mb} MB",
+          "lyr.pr.prep": "モデルをメモリに読み込んでいます。1 分ほどかかることがあります。",
+          "lyr.pr.detect": "歌の言語を判定しています…",
+          "lyr.pr.run": "歌っている部分の {pct}% まで",
+          "lyr.pr.left": "残り約 {min} 分",
+          "lyr.pr.leftShort": "残り 1 分以内",
           "lyr.st.lang": "言語：{name}。",
           "lyr.st.langAuto": "言語：{name}（自動判定。違うときは「認識の設定」で言語を選んで再解析してください）。",
-          "lyr.st.run": "歌詞を認識しています… {pct}%",
           "lyr.st.done": "{n} 語をタイムラインに並べました。認識結果は下書きです。",
           "lyr.st.fitted": "貼り付けた歌詞を歌に合わせて並べました（{n} 語）。",
           "lyr.st.spread": "認識なしで、貼り付けた歌詞を歌っている区間に均等に並べました。ドラッグでタイミングを直してください。",
@@ -3172,6 +3194,15 @@
       }
       function laneOn() { return !!(store.lyrics && song && !song.demo && lyrics && lyrics.words.length && lyMod); }
       function setLyrState(text) { const e = $("lyrState"); e.textContent = text || ""; e.hidden = !text; }
+      // The recognition's progress: which step of how many, a bar (no fraction: moving without a value), and details
+      function setLyrProg(i, n, what, frac, detail) {
+        $("lyrProg").hidden = false;
+        $("lyrProgStep").textContent = t("lyr.step", { i: i, n: n, what: t("lyr.step." + what) });
+        const bar = $("lyrProgBar");
+        bar.classList.toggle("indet", frac == null);
+        bar.firstElementChild.style.width = frac == null ? "" : Math.round(Math.max(0, Math.min(1, frac)) * 100) + "%";
+        $("lyrProgDetail").textContent = detail || "";
+      }
       function renderLyr() {
         const has = !!(lyrics && lyrics.words.length), demo = !song || song.demo;
         $("lyrRun").textContent = t(lyrJob ? "lyr.stop" : has ? "lyr.rerun" : "lyr.run");
@@ -3183,6 +3214,7 @@
         $("lyrEdit").setAttribute("aria-pressed", String(lyrEditing));
         $("lyrEdit").disabled = !has || !store.lyrics;
         $("lyrUndo").disabled = !lyrUndo.length || !has;
+        if (!lyrJob) $("lyrProg").hidden = true;
         if (demo && !lyrJob) setLyrState(song ? t("lyr.demo") : "");
         const on = laneOn();
         roll.parentNode.classList.toggle("lyr", on);
@@ -3273,12 +3305,14 @@
       $("lyrModel").addEventListener("change", function () { store.lyrModel = this.value; saveState(); });
       $("lyrLang").addEventListener("change", function () { store.lyrLang = this.value; saveState(); });
 
-      // Bytes of the model not in the cache yet
+      // Bytes of the model's weights (onnx/) not in the cache yet. Only those: a small file that Transformers.js never
+      // asks for is never cached, and counting it asked for the download every time
       async function whisperMissing(m) {
         let cache = null;
         try { cache = await caches.open(WHISPER_CACHE); } catch (e) { return m.bytes; }
         let miss = 0;
         for (const name of Object.keys(m.files)) {
+          if (!/^onnx\//.test(name)) continue;
           const url = new URL(WHISPER_DIR + m.repo + "/" + name, document.baseURI).href;
           let hit = null;
           try { hit = await cache.match(url); } catch (e) {}
@@ -3310,7 +3344,7 @@
         const s = song;
         setLyrState(t("lyr.st.prep"));
         const fake = testChunks();
-        let models = null, id = null, notice = "";
+        let models = null, id = null, notice = "", miss = 0;
         if (!fake) {
           try { models = await whisperModels(); } catch (e) { models = null; }
           if (!models || !LYR_MODELS.some(function (k) { return models[k]; })) {
@@ -3323,7 +3357,7 @@
           id = store.lyrModel !== "auto" && canRun(models[store.lyrModel], gpu) ? store.lyrModel : autoModel(models, gpu);
           if (store.lyrModel !== "auto" && id !== store.lyrModel && models[store.lyrModel]) notice = t("lyr.noGpu", { want: t("lyr.name." + store.lyrModel), name: t("lyr.name." + id) });
           if (!id) { setLyrState(t("lyr.err.nomodel")); if (text) await fitWithout(s, text); return; }
-          const miss = await whisperMissing(models[id]);
+          miss = await whisperMissing(models[id]);
           if (miss) {
             if (navigator.onLine === false) { setLyrState(t("lyr.err.offline")); track("lyrics", { result: "offline", mode: id }); return; }
             $("lyrDlgBody").textContent = t("lyr.dlg.body", { name: t("lyr.name." + id) }) + (isMobile() ? " " + t("lyr.dlg.mobile") : id === "turbocpu" ? " " + t("lyr.dlg.slow") : "") + (notice ? " " + notice : "");
@@ -3336,29 +3370,40 @@
           }
           if (song !== s) return;
         }
-        startLyrJob(s, id, models, text, fake, notice, false);
+        startLyrJob(s, id, models, text, fake, notice, false, !!miss);
       }
-      function startLyrJob(s, id, models, text, fake, notice, retried) {
+      function startLyrJob(s, id, models, text, fake, notice, retried, needDl) {
         const m = fake ? { gpu: false, bytes: 0 } : models[id];
         const device = m.gpu ? "webgpu" : "wasm";
         const w = new Worker("whisper.js", { type: "module" });
         const t0 = Date.now();
         lyrJob = w;
-        setLyrState(notice || t("lyr.st.prep"));
+        setLyrState(notice || "");
         renderLyr();
         const done = function (result, extra) { track("lyrics", Object.assign({ result: result, mode: id || "test", backend: device, seconds: Math.round((Date.now() - t0) / 1000), minutes: minutesOf(s.duration || 0) }, extra || {})); };
-        let downloaded = false, heard = "";
+        let downloaded = false, heard = "", runT0 = 0;
+        // Steps: the download (only when the model is not on this device yet), the preparation, the recognition
+        const steps = needDl ? 3 : 2;
+        setLyrProg(1, steps, needDl ? "download" : "prep", null, "");
         w.onmessage = async function (e) {
           const msg = e.data;
           if (lyrJob !== w) return;
           if (msg.type === "progress") {
             if (msg.stage === "download" && msg.total) {
               downloaded = true;
-              setLyrState(t("lyr.st.download", { pct: Math.floor((msg.loaded / msg.total) * 100), got: Math.round(msg.loaded / 1048576), mb: mbOf(msg.total) }));
-            } else if (msg.stage === "lib" || msg.stage === "init" || msg.stage === "detect") setLyrState(t("lyr.st." + msg.stage));
+              const f = msg.loaded / msg.total;
+              if (needDl) setLyrProg(1, steps, "download", f, t("lyr.pr.download", { pct: Math.floor(f * 100), got: Math.round(msg.loaded / 1048576), mb: mbOf(msg.total) }));
+            } else if (msg.stage === "lib" || msg.stage === "init") setLyrProg(steps - 1, steps, "prep", null, t("lyr.pr.prep"));
+            else if (msg.stage === "detect") setLyrProg(steps - 1, steps, "prep", null, t("lyr.pr.detect"));
             else if (msg.stage === "transcribe") {
               if (msg.language) heard = msg.language;
-              setLyrState(t("lyr.st.run", { pct: msg.total ? Math.floor((msg.done / msg.total) * 100) : 0 }) + (heard ? " " + langNote(heard, msg.detected) : ""));
+              const f = msg.total ? msg.done / msg.total : 0;
+              if (!runT0) runT0 = Date.now();
+              const sec = (Date.now() - runT0) / 1000;
+              let left = "";
+              if (f >= 0.05 && f < 1 && sec >= 5) { const rem = (sec * (1 - f)) / f; left = " · " + (rem < 60 ? t("lyr.pr.leftShort") : t("lyr.pr.left", { min: Math.round(rem / 60) })); }
+              setLyrProg(steps, steps, "run", f, t("lyr.pr.run", { pct: Math.floor(f * 100) }) + left);
+              setLyrState(notice && !heard ? notice : heard ? langNote(heard, msg.detected) : "");
             }
             return;
           }
@@ -3382,7 +3427,12 @@
           console.warn("Lyrics recognition failed", msg);
           if (!fake && m.gpu && !retried && code !== "nomodel" && code !== "offline" && code !== "download") {
             const fb = (LOW_MEM ? ["small", "turbocpu"] : ["turbocpu", "small"]).find(function (k) { return models[k]; });
-            if (fb && song === s) { done("retry-" + code); startLyrJob(s, fb, models, text, null, t("lyr.st.retry", { name: t("lyr.name." + fb) }), true); return; }
+            if (fb && song === s) {
+              done("retry-" + code);
+              const fbMiss = await whisperMissing(models[fb]);
+              startLyrJob(s, fb, models, text, null, t("lyr.st.retry", { name: t("lyr.name." + fb) }), true, !!fbMiss);
+              return;
+            }
           }
           done(code, { stage: msg.stage });
           if (song !== s) return;
