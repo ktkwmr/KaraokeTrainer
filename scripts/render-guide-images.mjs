@@ -83,9 +83,13 @@ try {
     await page.screenshot({ path: join(OUT, `${lang}-sing.png`), clip: { x: box.x, y: box.y, width: box.width, height: row.y + row.height + 14 - box.y } });
     await page.waitForTimeout(5000);
     await page.click("#singBtn");
-    await page.waitForSelector("#results:not([hidden])");
-    await page.locator("#results").screenshot({ path: join(OUT, `${lang}-results.png`) });
-    console.log(lang, await page.textContent("#resMatch"), await page.textContent("#resBias"), JSON.stringify(await page.innerText("#worst")));
+    await page.waitForSelector("#saveRow:not([hidden])");
+    // After singing: the mixer (with "My voice"), key, tempo, and "Save (MP3)" under them
+    {
+      const top = await page.locator(".mixgrid").boundingBox(), end = await page.locator("#saveRow").boundingBox(), pb = await panel.boundingBox();
+      const sy = await page.evaluate(() => window.scrollY);
+      await page.screenshot({ path: join(OUT, `${lang}-results.png`), fullPage: true, clip: { x: pb.x, y: top.y + sy - 10, width: pb.width, height: end.y + end.height - top.y + 10 } });
+    }
     await context.close();
   }
 } finally {

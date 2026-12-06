@@ -88,9 +88,7 @@ await page.waitForFunction(() => document.querySelector("#singBtn").getAttribute
 await page.waitForTimeout(9000);
 if (SHOTS) await page.screenshot({ path: join(SHOTS, "2-singing.png") });
 await page.click("#singBtn");
-await page.waitForSelector("#results:not([hidden])");
-// Your notes are found from the recording after you stop
-await page.waitForFunction(() => document.querySelector("#resMatch").textContent !== "…", null, { timeout: 30000 });
+await page.waitForSelector("#saveRow:not([hidden])");
 // Your octave is found by itself (no menu): read from the take kept on this device
 const oct = await page.evaluate(() => new Promise((res) => {
   const tryRead = () => {
@@ -99,36 +97,51 @@ const oct = await page.evaluate(() => new Promise((res) => {
   };
   tryRead();
 }));
-const res = await page.evaluate(() => ({ match: document.querySelector("#resMatch").textContent, bias: document.querySelector("#resBias").textContent, note: document.querySelector("#resNote").textContent, worst: document.querySelector("#worst").innerText }));
-console.log("     results:", JSON.stringify(res), "octave:", oct);
+// The roll's green: your line where on pitch, and the bars sung on pitch filled in green (the results show no
+// score or list of the parts that went off: 2026-12-06)
+const greens = () => page.evaluate(() => {
+  const c = document.querySelector("#roll"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+  let g = 0, r = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 1] > d[i] + 40 && d[i + 1] > d[i + 2] + 20) g++;
+    else if (d[i] > 180 && d[i] > d[i + 1] + 80 && d[i] > d[i + 2] + 80) r++;
+  }
+  return { g, r };
+});
+await page.waitForTimeout(300);
+const res = await greens();
+const noScore = await page.evaluate(() => {
+  const save = document.querySelector("#saveRow"), tempo = document.querySelector("#tempoRange").closest(".row");
+  return !document.querySelector("#results, #resMatch, #resBias, #resNote, #worst") && tempo.nextElementSibling === save && save.contains(document.querySelector("#mp3Btn"));
+});
+console.log("     roll pixels:", JSON.stringify(res), "octave:", oct);
 const noOctMenu = await page.evaluate(() => !document.querySelector("#octSel, #prevBtn"));
 if (oct === -1 && noOctMenu) ok("octave detected as lower (no octave menu, no \"See the last take\")"); else fail("octave: " + JSON.stringify({ oct, noOctMenu }));
-if (parseInt(res.match) >= 50) ok("on pitch " + res.match); else fail("on pitch low: " + res.match);
+if (noScore) ok("after singing: no results area (no percentage, no list); \"Save (MP3)\" right under Tempo"); else fail("after singing: a results area is still there, or Save is not under Tempo");
+if (res.g > 500 && res.g > res.r) ok("on pitch: green on the roll (" + res.g + " green / " + res.r + " red px)"); else fail("on pitch: too little green: " + JSON.stringify(res));
 // Usage events (Zaraz stand-in): the song opened, separated, and the take's results; never the file name
 {
   const ev = await page.evaluate(() => window.__events || []);
   const sep = ev.find(([n, p]) => n === "kt_separate" && p.result === "ok"), sing = ev.find(([n]) => n === "kt_sing");
-  if (ev.some(([n, p]) => n === "kt_open" && p.result === "new") && sep && sing && sing[1].match === parseInt(res.match) && !JSON.stringify(ev).includes("song.wav")) ok("usage events: open, separate (" + sep[1].backend + "), sing (" + sing[1].match + "%)");
+  if (ev.some(([n, p]) => n === "kt_open" && p.result === "new") && sep && sing && sing[1].seconds > 0 && !("match" in sing[1]) && !("bias" in sing[1]) && !("weak_spots" in sing[1]) && !JSON.stringify(ev).includes("song.wav")) ok("usage events: open, separate (" + sep[1].backend + "), sing (" + sing[1].seconds + " s, no score)");
   else fail("usage events: " + JSON.stringify(ev.filter(([n]) => n !== "kt_tap")));
 }
-if (/−/.test(res.bias)) ok("flat bias seen: " + res.bias); else fail("expected a flat bias: " + res.bias);
 if (SHOTS) await page.screenshot({ path: join(SHOTS, "3-results.png"), fullPage: true });
 
-// Delay correction and "Measure the delay" are on the results (not in the settings): a change moves the take
-// (the line drawn on the roll); back to the value it was sung with restores it and the score. (The score itself
-// may not change: a note is judged by its median, and the test song's notes are longer than twice the slider's range.)
+// Delay correction: above "My vocal range" (not in the settings), "Measure the delay" first,
+// then the slider. A change moves the take
+// (the line drawn on the roll); back to the value it was sung with restores it.
 const setDelay = (v) => page.evaluate((v) => { const r = document.querySelector("#latency"); r.value = v; r.dispatchEvent(new Event("input")); }, v);
 const rollPx = () => page.evaluate(() => document.querySelector("#roll").toDataURL());
 const delay0 = Number(await page.inputValue("#latency"));
 const px0 = await rollPx();
 await setDelay(500);
-const moved = await page.evaluate(() => ({ val: document.querySelector("#latencyVal").textContent, inSettings: !!document.querySelector("#setDlg #latency, #setDlg #calibBtn"), calibHere: !!document.querySelector("#results #calibBtn"), match: document.querySelector("#resMatch").textContent }));
+const moved = await page.evaluate(() => ({ val: document.querySelector("#latencyVal").textContent, inSettings: !!document.querySelector("#setDlg #latency, #setDlg #calibBtn"), calibHere: (() => { const c = document.querySelector("#calibBtn"), l = document.querySelector("#latency"), r = document.querySelector("#rangeBtn"); return !c.closest("#results") && !!(c.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(l.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); })() }));
 const pxMoved = await rollPx();
 await setDelay(delay0);
-const back = await page.evaluate(() => document.querySelector("#resMatch").textContent);
 const pxBack = await rollPx();
-if (moved.val === "500 ms" && !moved.inSettings && moved.calibHere && pxMoved !== px0 && pxBack === px0 && back === res.match) ok(`delay correction on the results: ${delay0} → 500 ms: line moved (${moved.match}), back: ${back}`);
-else fail("delay correction on the results: " + JSON.stringify({ delay0, moved, back, before: res.match, lineMoved: pxMoved !== px0, lineBack: pxBack === px0 }));
+if (moved.val === "500 ms" && !moved.inSettings && moved.calibHere && pxMoved !== px0 && pxBack === px0) ok(`delay correction above My vocal range: ${delay0} → 500 ms: line moved, back: same`);
+else fail("delay correction: " + JSON.stringify({ delay0, moved, lineMoved: pxMoved !== px0, lineBack: pxBack === px0 }));
 
 // Review: plays with your recording (no compare / WAV buttons); "Delete the recording" sits in the sing row
 await page.click("#playBtn");
@@ -159,7 +172,7 @@ else fail(`MP3: tag ${tagged}, frame ${frame}, comment ${comment}, ${mp3.length}
 await page.click("#playBtn"); // play again
 
 // The results stay open (no Close button, so the recording can't be lost by accident) until the next take
-const still = await page.evaluate(() => ({ open: !document.querySelector("#results").hidden, mine: !document.querySelector("#mineVol").hidden, close: !!document.querySelector("#resClose") }));
+const still = await page.evaluate(() => ({ open: !document.querySelector("#saveRow").hidden, mine: !document.querySelector("#mineVol").hidden, close: !!document.querySelector("#resClose") }));
 if (still.open && still.mine && !still.close) ok("results stay open with my voice, no Close button"); else fail("results: " + JSON.stringify(still));
 // The vocal muted on the results is muted for the next take too (one setting, as for the accompaniment), and
 // stays so after it; the worklet gets a vocal gain of 0 while singing
@@ -167,7 +180,7 @@ await page.click("#vocalMute");
 await page.click("#singBtn"); await page.waitForTimeout(1500);
 const singMute = await page.evaluate(() => ({ pressed: document.querySelector("#vocalMute").getAttribute("aria-pressed"), saved: JSON.parse(localStorage.getItem("karaoketrainer-state")).vocalMute }));
 await page.waitForTimeout(1500); await page.click("#singBtn");
-await page.waitForSelector("#results:not([hidden])");
+await page.waitForSelector("#saveRow:not([hidden])");
 const afterMute = await page.getAttribute("#vocalMute", "aria-pressed");
 if (singMute.pressed === "true" && singMute.saved === true && afterMute === "true") ok("vocal muted on the results: muted while singing the next take and after it");
 else fail("vocal mute across takes: " + JSON.stringify({ singMute, afterMute }));
@@ -251,10 +264,9 @@ else fail("tempo slider: " + JSON.stringify({ busyNow, started }));
   await page.waitForTimeout(3000);
   const dis = await page.evaluate(() => document.querySelector("#tempoUp").disabled && document.querySelector("#tempoDown").disabled);
   await page.click("#singBtn");
-  await page.waitForSelector("#results:not([hidden])");
-  const after = await page.evaluate(() => ({ note: !document.querySelector("#cmpTempo").hidden, match: document.querySelector("#resMatch").textContent, up: document.querySelector("#tempoUp").disabled }));
-  // (the fake voice plays at its own speed, not with the song at 90%, so the score itself means nothing here)
-  if (dis && !after.note && !after.up) ok(`take at 90%: tempo locked while singing, my voice plays (${after.match})`); else fail("take at 90%: " + JSON.stringify({ dis, after }));
+  await page.waitForSelector("#saveRow:not([hidden])");
+  const after = await page.evaluate(() => ({ note: !document.querySelector("#cmpTempo").hidden, up: document.querySelector("#tempoUp").disabled }));
+  if (dis && !after.note && !after.up) ok(`take at 90%: tempo locked while singing, my voice plays`); else fail("take at 90%: " + JSON.stringify({ dis, after }));
   await page.waitForFunction(() => new Promise((res) => {
     const r = indexedDB.open("karaoketrainer");
     r.onsuccess = () => { const g = r.result.transaction("takes").objectStore("takes").getAll(); g.onsuccess = () => { r.result.close(); res(g.result.some((x) => x.take.tempo === 90)); }; };
@@ -335,9 +347,8 @@ await page.waitForSelector("#recent .open");
 await page.click("#recent .open");
 await page.waitForSelector("#practice:not(.ghost)");
 // The last take opens with the song
-await page.waitForSelector("#results:not([hidden])");
-await page.waitForFunction(() => document.querySelector("#resMatch").textContent !== "…", null, { timeout: 30000 });
-ok("opened offline from this device with its last take: " + (await page.textContent("#resMatch")));
+await page.waitForSelector("#saveRow:not([hidden])");
+ok("opened offline from this device with its last take");
 await page.waitForTimeout(500);
 const after = await lineOf();
 if (after.every((x) => x.v === 3 && x.voiced > 100)) ok("old melody line found again offline: " + JSON.stringify(after));
@@ -362,7 +373,7 @@ if (tNow !== "0:00") ok("plays offline (" + tNow + ")"); else fail("did not play
 await page.click("#delTakeBtn");
 await page.waitForSelector("#confirmDlg[open]");
 await page.click("#confirmOk");
-await page.waitForSelector("#results", { state: "hidden" });
+await page.waitForSelector("#saveRow", { state: "hidden" });
 {
   const k = await takesIn();
   const st = await page.evaluate(() => ({ prev: false, mine: !document.querySelector("#mineVol").hidden, recent: document.querySelector("#recent").innerText }));
