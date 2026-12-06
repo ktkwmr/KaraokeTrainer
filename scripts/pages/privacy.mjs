@@ -43,10 +43,12 @@ export default {
 <ul>
   <li><b>The AI model:</b> the model files (about ${MODEL_MB} MB) downloaded the first time you load a song, so they are not downloaded again.</li>
   <li><b>Songs you loaded:</b> the separated vocals and accompaniment, the melody line, the file name, and the length of the last songs you loaded (up to ${KEEP_SONGS}), so they open at once next time, even offline. Your original file is not copied.</li>
+  <li><b>The lyrics model:</b> only if you use “Recognize the lyrics”, the speech recognition model (Whisper, about 80 MB to 1.5 GB depending on the model you choose) and its library, so they are not downloaded again.</li>
+  <li><b>Lyrics:</b> only if you recognize or paste lyrics, the lyrics of the song with their timing and your fixes, kept with the song on this device. They are never sent or shared.</li>
   <li><b>Your last take of each song:</b> kept with the song each time you stop singing, replacing the one before. “Delete the recording” (next to “Sing”) deletes it.</li>
   <li><b>Your vocal range:</b> only if you measure it (the lowest and highest notes).</li>
   <li><b>Settings:</b> the vocal and accompaniment levels, how strict the judging is, the delay correction, the microphone options, and whether to show the headphones notice. While a song is being separated, a short note of the progress is kept, so that if the page closes unexpectedly the app can tell you where it stopped.</li>
-  <li><b>App files:</b> the pages and files of this site and the ONNX Runtime library, so the app works offline.</li>
+  <li><b>App files:</b> the pages and files of this site and the ONNX Runtime library (and Transformers.js, if you used the lyrics recognition), so the app works offline.</li>
 </ul>
 <p>To delete them, use ⚙ → “Delete saved songs”, ⚙ → “Delete the AI model”, and “Delete” in “My vocal range” in the app, or clear this site's data (site data, cookies, and storage for ktkwmr.com) in your browser settings.</p>
 
@@ -60,7 +62,7 @@ export default {
       <tr><th scope="row"><a href="${CLOUDFLARE}" rel="noopener">Cloudflare Web Analytics</a> (Cloudflare, Inc.)</th><td data-label="When:">Every page view</td><td data-label="Information sent:">IP address, browser information (user agent), the URL of the page, referrer, page load time. No cookies are used.</td><td data-label="Purpose:">Counting page views (see "Analytics" below)</td></tr>
       <tr><th scope="row"><a href="${CLOUDFLARE}" rel="noopener">Cloudflare Zaraz</a> (Cloudflare, Inc.)</th><td data-label="When:">Every page view, and when you use the app (such as tapping a button)</td><td data-label="Information sent:">IP address, browser information (user agent), the URL of the page, referrer, and the usage events listed in "Analytics" below</td><td data-label="Purpose:">Showing the cookie banner, and passing usage events on to Google Analytics only if you agree</td></tr>
       <tr><th scope="row"><a href="${GOOGLE}" rel="noopener">Google Analytics</a> (Google LLC)</th><td data-label="When:">Only if you choose “Accept all” in the cookie banner: every page view, and when you use the app. Sent from Cloudflare's servers, not from your browser</td><td data-label="Information sent:">A random ID for your browser, the URL of the page, referrer, browser information, approximate location from a shortened IP address, and the usage events listed in "Analytics" below</td><td data-label="Purpose:">Understanding how the site is used, to improve it (see "Analytics" below)</td></tr>
-      <tr><th scope="row"><a href="${JSDELIVR}" rel="noopener">jsDelivr</a> (a CDN run by Prospect One and its partners)</th><td data-label="When:">When you load a new song (until the library is saved in your browser)</td><td data-label="Information sent:">IP address, browser information (user agent), the URL of the library file, the page that requested it (referrer), date and time. Nothing about your song or your voice is sent.</td><td data-label="Purpose:">Downloading ONNX Runtime Web, the library that runs the AI model, and (when you save your singing with the song as MP3) lamejs, which makes the MP3</td></tr>
+      <tr><th scope="row"><a href="${JSDELIVR}" rel="noopener">jsDelivr</a> (a CDN run by Prospect One and its partners)</th><td data-label="When:">When you load a new song, or use “Recognize the lyrics” for the first time (until the library is saved in your browser)</td><td data-label="Information sent:">IP address, browser information (user agent), the URL of the library file, the page that requested it (referrer), date and time. Nothing about your song or your voice is sent.</td><td data-label="Purpose:">Downloading ONNX Runtime Web, the library that runs the AI model; Transformers.js (with its own ONNX Runtime Web), which runs the lyrics recognition, when you use it; and (when you save your singing with the song as MP3) lamejs, which makes the MP3</td></tr>
     </tbody>
   </table>
 </div>
@@ -80,7 +82,7 @@ export default {
   <li>the pages viewed, how long they were open, and where you came from (referrer);</li>
   <li>the buttons and links tapped, and the settings changed (by name, and for settings their value, such as “Key: −2” or “Tempo: 90%”);</li>
   <li>how long music was played;</li>
-  <li>the kind and length of the song file opened (such as “MP3, 4.2 minutes”), and how the separation went (how long it took, which processing was used, or the kind of error);</li>
+  <li>the kind and length of the song file opened (such as “MP3, 4.2 minutes”), and how the separation went (how long it took, which processing was used, or the kind of error), and the same for the lyrics recognition (never the lyrics themselves);</li>
   <li>for each take you sing: how long your voice was heard, the key and tempo, how well your pitch matched (the percentage and the average offset shown in the results), and the number of off sections;</li>
   <li>whether a song was saved as MP3, and with which parts;</li>
 </ul>
@@ -128,10 +130,12 @@ export default {
 <ul>
   <li><b>AI モデル：</b>次から再びダウンロードしなくて済むよう、初めて曲を読み込んだときにダウンロードしたモデルのファイル（約 ${MODEL_MB} MB）を保存します。</li>
   <li><b>読み込んだ曲：</b>次からすぐに（オフラインでも）開けるよう、最近読み込んだ曲（${KEEP_SONGS} 曲まで）の分離したボーカルと伴奏、メロディの線、ファイル名、長さを保存します。元のファイルはコピーしません。</li>
+  <li><b>歌詞のモデル：</b>「歌詞を認識」を使った場合だけ、次から再びダウンロードしなくて済むよう、音声認識のモデル（Whisper。選んだモデルにより約 80 MB〜1.5 GB）とそのライブラリを保存します。</li>
+  <li><b>歌詞：</b>歌詞を認識したり貼り付けたりした場合だけ、その曲の歌詞とタイミング、あなたの修正を、曲と一緒にこの端末に保存します。送信・共有はしません。</li>
   <li><b>各曲の直前の録音：</b>歌い終わるたびに曲と一緒に保存し、前の録音と置き換えます。「歌う」の横の「録音を削除」で消せます。</li>
   <li><b>マイ音域：</b>測った場合だけ（一番低い音と一番高い音）。</li>
   <li><b>設定：</b>ボーカルと伴奏の音量、判定の厳しさ、遅延の補正、マイクの設定、ヘッドホンの案内を表示するかどうか。分離の途中は、予期せずページが閉じたときにどこで止まったかを伝えられるよう、進み具合を短く記録します。</li>
-  <li><b>アプリのファイル：</b>オフラインでも使えるよう、本サイトのページやファイルと ONNX Runtime のライブラリを保存します。</li>
+  <li><b>アプリのファイル：</b>オフラインでも使えるよう、本サイトのページやファイルと ONNX Runtime のライブラリ（歌詞の認識を使った場合は Transformers.js も）を保存します。</li>
 </ul>
 <p>消したいときは、アプリの ⚙ →「保存した曲を削除」、⚙ →「AI モデルを削除」、「マイ音域」の「削除」を使うか、ブラウザの設定でこのサイト（ktkwmr.com）のデータ（サイトデータ・Cookie・ストレージ）を削除してください。</p>
 
@@ -145,7 +149,7 @@ export default {
       <tr><th scope="row"><a href="${CLOUDFLARE}" rel="noopener">Cloudflare Web Analytics</a>（Cloudflare, Inc.）</th><td data-label="タイミング：">ページを開いたとき</td><td data-label="送信される情報：">IP アドレス、ブラウザの情報（ユーザーエージェント）、閲覧したページの URL、参照元、ページの表示速度。Cookie は使いません。</td><td data-label="利用目的：">ページの閲覧数の集計（「アクセス解析」の項目を参照）</td></tr>
       <tr><th scope="row"><a href="${CLOUDFLARE}" rel="noopener">Cloudflare Zaraz</a>（Cloudflare, Inc.）</th><td data-label="タイミング：">ページを開いたとき、アプリを操作したとき（ボタンを押したときなど）</td><td data-label="送信される情報：">IP アドレス、ブラウザの情報（ユーザーエージェント）、閲覧したページの URL、参照元、「アクセス解析」の項目に書いた操作の情報</td><td data-label="利用目的：">Cookie のバナーの表示と、同意した場合に限り Google アナリティクスへ操作の情報を渡すこと</td></tr>
       <tr><th scope="row"><a href="${GOOGLE}" rel="noopener">Google アナリティクス</a>（Google LLC）</th><td data-label="タイミング：">Cookie のバナーで「すべて同意」を選んだ場合のみ。ページを開いたとき、アプリを操作したとき。お使いのブラウザからではなく Cloudflare のサーバーから送信</td><td data-label="送信される情報：">ブラウザごとのランダムな ID、閲覧したページの URL、参照元、ブラウザの情報、末尾を削った IP アドレスから推定するおおよその地域、「アクセス解析」の項目に書いた操作の情報</td><td data-label="利用目的：">サイトの使われ方を知り、改善すること（「アクセス解析」の項目を参照）</td></tr>
-      <tr><th scope="row"><a href="${JSDELIVR}" rel="noopener">jsDelivr</a>（Prospect One とそのパートナーが運営する CDN）</th><td data-label="タイミング：">新しい曲を読み込むとき（ライブラリがブラウザに保存されるまで）</td><td data-label="送信される情報：">IP アドレス、ブラウザの情報（ユーザーエージェント）、ライブラリのファイルの URL、読み込んだページ（参照元）、日時。曲や声の情報は送りません。</td><td data-label="利用目的：">AI モデルを動かすライブラリ ONNX Runtime Web と、（歌を曲と一緒に MP3 で保存するときは）MP3 を作る lamejs のダウンロード</td></tr>
+      <tr><th scope="row"><a href="${JSDELIVR}" rel="noopener">jsDelivr</a>（Prospect One とそのパートナーが運営する CDN）</th><td data-label="タイミング：">新しい曲を読み込むとき、「歌詞を認識」を初めて使うとき（ライブラリがブラウザに保存されるまで）</td><td data-label="送信される情報：">IP アドレス、ブラウザの情報（ユーザーエージェント）、ライブラリのファイルの URL、読み込んだページ（参照元）、日時。曲や声の情報は送りません。</td><td data-label="利用目的：">AI モデルを動かすライブラリ ONNX Runtime Web、（歌詞の認識を使うときは）歌詞の認識を動かす Transformers.js（専用の ONNX Runtime Web を含む）、（歌を曲と一緒に MP3 で保存するときは）MP3 を作る lamejs のダウンロード</td></tr>
     </tbody>
   </table>
 </div>
@@ -165,7 +169,7 @@ export default {
   <li>見たページ、開いていた時間、どこから来たか（参照元）</li>
   <li>押したボタンやリンク、変えた設定（名前と、設定はその値。「キー：−2」「テンポ：90%」など）</li>
   <li>再生した時間</li>
-  <li>開いた曲のファイルの種類と長さ（「MP3・4.2 分」など）、分離の結果（かかった時間、使った処理、エラーの種類）</li>
+  <li>開いた曲のファイルの種類と長さ（「MP3・4.2 分」など）、分離の結果（かかった時間、使った処理、エラーの種類）、歌詞の認識の結果（同じく。歌詞そのものは送りません）</li>
   <li>歌うごとに、声が取れた時間、キーとテンポ、音程の合い方（答え合わせに出る割合と平均のズレ）、ズレた区間の数</li>
   <li>MP3 で保存したかと、入れたパート</li>
 </ul>

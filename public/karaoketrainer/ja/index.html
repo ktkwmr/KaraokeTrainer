@@ -188,6 +188,24 @@
     .live { position: absolute; top: 20px; right: 26px; display: flex; flex-direction: column; align-items: flex-end; pointer-events: none; }
     .live b { font-family: var(--mono); font-size: 22px; line-height: 1.1; }
     .live span { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    /* Lyrics: a lane under the roll (drawn in the canvas, 44 px) and the current / next line in large type */
+    .rollwrap.lyr .roll { height: 384px; }
+    @media (max-width: 900px) { .rollwrap.lyr .roll { height: calc(min(56vh, 420px) + 44px); } }
+    .kara { padding: 8px 16px 0; text-align: center; }
+    .kara p { margin: 0; overflow-wrap: anywhere; }
+    .kara .now { min-height: 1.5em; font-size: 20px; line-height: 1.5; font-weight: 700; color: var(--line-strong); }
+    .kara .now .done, .kara .now .on { color: var(--ink); }
+    .kara .now .on { text-decoration: underline 3px; text-underline-offset: 6px; }
+    .kara .next { min-height: 1.6em; font-size: 14px; color: var(--subtle); }
+    @media (max-width: 560px) { .kara .now { font-size: 17px; } .kara .next { font-size: 13px; } }
+    .row .full { flex-basis: 100%; }
+    .lyropts summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .lyropts .setrow { margin-top: 8px; }
+    .lyropts .setrow .label { min-width: 5em; }
+    dialog.msg textarea { box-sizing: border-box; width: 100%; min-height: 220px; margin: 0 0 14px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); font: inherit; font-size: 14px; line-height: 1.7; resize: vertical; }
+    dialog.msg input.text { box-sizing: border-box; width: 100%; height: 40px; margin: 0 0 12px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); font: inherit; font-size: 16px; }
+    dialog.msg textarea:focus, dialog.msg input.text:focus { outline: 2px solid var(--ink); outline-offset: 0; }
+    dialog.msg .check { margin: 0 0 12px; }
     .transport { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
     .play { appearance: none; width: 52px; height: 52px; flex: none; border: 0; border-radius: 50%; background: var(--ink); color: var(--paper); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation; }
     .play:active:not(:disabled) { background: var(--press); }
@@ -377,6 +395,7 @@
             <canvas class="roll" id="roll" role="img" aria-label="原曲のメロディ（グレー）とあなたの音程（色付き）。曲に合わせてスクロールします。ピンチで拡大・縮小、スクロールやドラッグで前後を見られます" data-i18n-attr="aria-label:roll"></canvas>
             <div class="live" aria-live="off"><b id="liveNote"></b><span id="liveCents"></span></div>
           </div>
+          <div class="kara" id="kara" hidden><p class="now" id="karaNow"></p><p class="next" id="karaNext"></p></div>
           <div class="legend">
             <span><i style="background: var(--ref)"></i><span data-i18n="legend.ref">原曲のメロディ</span></span>
             <span><i style="background: var(--good)"></i><span id="legendGood"></span></span>
@@ -398,6 +417,32 @@
             <button class="sing" id="singBtn" type="button" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span id="singLabel" data-i18n="sing">歌う</span></button>
             <button class="chip end" id="delTakeBtn" type="button" data-i18n="res.del" hidden>録音を削除</button>
             <p class="hint" id="singHint" data-i18n="sing.hint">ヘッドホンを使ってください。スピーカーだと、マイクが曲の音も拾います。</p>
+          </div>
+          <div class="row" id="lyrRow">
+            <span class="label" data-i18n="lyr.label">歌詞</span>
+            <button class="chip" id="lyrRun" type="button" data-i18n="lyr.run">歌詞を認識（AI）</button>
+            <button class="chip" id="lyrPaste" type="button" data-i18n="lyr.paste">歌詞を貼り付け</button>
+            <button class="chip" id="lyrShow" type="button" aria-pressed="true" data-i18n="lyr.show">表示</button>
+            <button class="chip" id="lyrEdit" type="button" aria-pressed="false" data-i18n="lyr.edit">修正</button>
+            <button class="chip" id="lyrUndo" type="button" data-i18n="lyr.undo" disabled>元に戻す</button>
+            <p class="hint full" id="lyrState" aria-live="polite" hidden></p>
+            <p class="hint full" id="lyrHint" data-i18n="lyr.hint">認識結果は下書きです。正確な歌詞は「歌詞を貼り付け」をご利用ください（歌に合わせて並べます）。歌詞はこの端末の中だけに保存します。</p>
+            <details class="full lyropts">
+              <summary data-i18n="lyr.opts">認識の設定</summary>
+              <div class="setrow">
+                <label class="label" for="lyrModel" data-i18n="lyr.model">モデル</label>
+                <select class="sel" id="lyrModel"></select>
+              </div>
+              <div class="setrow">
+                <label class="label" for="lyrLang" data-i18n="lyr.lang">言語</label>
+                <select class="sel" id="lyrLang">
+                  <option value="auto" data-i18n="lyr.lang.auto">自動</option>
+                  <option value="japanese" data-i18n="lyr.lang.japanese">日本語</option>
+                  <option value="english" data-i18n="lyr.lang.english">英語</option>
+                </select>
+              </div>
+              <p class="hint" id="lyrModelNote"></p>
+            </details>
           </div>
           <div id="results" class="results" hidden aria-labelledby="resultsTitle">
             <h2 id="resultsTitle" data-i18n="res.title">答え合わせ</h2>
@@ -553,7 +598,7 @@
   <dialog class="msg help" id="helpDlg" tabindex="-1" aria-labelledby="helpTitle">
     <h2 id="helpTitle" data-i18n="menu.help">使い方</h2>
     <div class="help-body">
-      <ol class="help-list" data-i18n-html="help.body"><li><b>曲を読み込む</b> ― 手持ちの曲のファイル（MP3、WAV、M4A、FLAC など。MP4 などの動画も可で、音声だけを使う。10分まで）を選ぶか、枠にドロップします。AIが歌手の声と伴奏を分け、メロディを取り出します。初回はAIモデル（約75MB、1回だけ）をダウンロードします。読み込んだ曲はこの端末に保存されるので、次からはすぐに（オフラインでも）開けます。</li><li><b>聴く</b> ― ▶ を押します。グレーのバーが歌手のメロディで（1つの音に1本）、画面の上ほど高い音です。「ボーカル」のスライダーは 0% でカラオケ、100% で原曲どおり、間にすると歌手の声が小さなガイドになります。スピーカーのボタンでボーカルや伴奏をミュートできます。線はピンチで時間方向に拡大・縮小でき、スマホでは1本指のドラッグ、パソコンでは2本指のスクロール（またはホイール）で前後・上下を見られます。▶ を押すと再生位置に戻ります。</li><li><b>歌う</b> ― ヘッドホンをつけて「歌う」を押します。歌うとあなたの音程が線で描かれます。<b>緑</b>＝合っている、<b>黄</b>＝惜しい、<b>赤</b>＝外れ。音ごとに、その間のあなたの音程の真ん中が緑の範囲なら正解で、バーが緑に塗られます（ビブラートで揺れても外れになりません）。原曲より1オクターブ下や上で歌っても正解です。あなたのオクターブは自動で判定します。</li><li><b>答え合わせ</b> ― 止めると（または曲が終わると）、音程が合っていた割合と、ズレが大きかったところが表示されます（タップでその少し前から再生）。自分の録音と原曲の歌手の声を聴き比べることもできます（「ボーカル」「伴奏」の下に「自分の声」のスライダーが出ます。原曲のボーカルは最初はミュートで、オンにすると重ねて聴けます）。各曲の直前の1回分の録音はこの端末に残り、次に曲を開くと一緒に開きます。もう一度歌うと置き換わり、「歌う」の横の「録音を削除」で消せます。「保存（MP3）」で、曲の全体を聞こえているとおりに（ボーカル・伴奏・自分の声の音量のとおり）1つのファイルにできます。自分の練習用だけに使い、投稿・共有はしないでください。</li><li><b>キーを変える</b> ― − / ＋ で曲を最大6半音まで上げ下げできます。グレーのバーも一緒に動きます。</li><li><b>自分に合うキー（任意）</b> ― 一度音域を測っておくと（⚙ →「マイ音域」）、曲ごとにおすすめのキーが表示されます。練習には必要ありません。</li><li><b>線が遅れるとき</b> ― Bluetoothのヘッドホンや一部の端末では遅れが出ます。歌ったあと、答え合わせの「遅延の補正」を動かすと線も一緒に動きます。そこにある「遅延を測る」で測ることもできます。</li><li><b>使ってよい曲で</b> ― 購入した曲や自分で録音した曲のファイルを使ってください。YouTube などのサイトから曲を取り込む機能はありません。</li></ol>
+      <ol class="help-list" data-i18n-html="help.body"><li><b>曲を読み込む</b> ― 手持ちの曲のファイル（MP3、WAV、M4A、FLAC など。MP4 などの動画も可で、音声だけを使う。10分まで）を選ぶか、枠にドロップします。AIが歌手の声と伴奏を分け、メロディを取り出します。初回はAIモデル（約75MB、1回だけ）をダウンロードします。読み込んだ曲はこの端末に保存されるので、次からはすぐに（オフラインでも）開けます。</li><li><b>聴く</b> ― ▶ を押します。グレーのバーが歌手のメロディで（1つの音に1本）、画面の上ほど高い音です。「ボーカル」のスライダーは 0% でカラオケ、100% で原曲どおり、間にすると歌手の声が小さなガイドになります。スピーカーのボタンでボーカルや伴奏をミュートできます。線はピンチで時間方向に拡大・縮小でき、スマホでは1本指のドラッグ、パソコンでは2本指のスクロール（またはホイール）で前後・上下を見られます。▶ を押すと再生位置に戻ります。</li><li><b>歌う</b> ― ヘッドホンをつけて「歌う」を押します。歌うとあなたの音程が線で描かれます。<b>緑</b>＝合っている、<b>黄</b>＝惜しい、<b>赤</b>＝外れ。音ごとに、その間のあなたの音程の真ん中が緑の範囲なら正解で、バーが緑に塗られます（ビブラートで揺れても外れになりません）。原曲より1オクターブ下や上で歌っても正解です。あなたのオクターブは自動で判定します。</li><li><b>答え合わせ</b> ― 止めると（または曲が終わると）、音程が合っていた割合と、ズレが大きかったところが表示されます（タップでその少し前から再生）。自分の録音と原曲の歌手の声を聴き比べることもできます（「ボーカル」「伴奏」の下に「自分の声」のスライダーが出ます。原曲のボーカルは最初はミュートで、オンにすると重ねて聴けます）。各曲の直前の1回分の録音はこの端末に残り、次に曲を開くと一緒に開きます。もう一度歌うと置き換わり、「歌う」の横の「録音を削除」で消せます。「保存（MP3）」で、曲の全体を聞こえているとおりに（ボーカル・伴奏・自分の声の音量のとおり）1つのファイルにできます。自分の練習用だけに使い、投稿・共有はしないでください。</li><li><b>歌詞（任意）</b> ― 「歌詞を認識（AI）」で、分離したボーカルをこの端末の中で聞き取り、歌に合わせたタイミングで歌詞を音のバーの下に表示します（今の行は大きな文字でも表示）。初回は音声認識のモデル（Whisper。始める前に大きさを表示）をダウンロードします。認識結果は下書きです。「歌詞を貼り付け」で正しい歌詞を同じタイミングに合わせられます。「修正」をオンにすると、語をタップで直し、語の端をドラッグで動かせます。「元に戻す」で取り消せます。歌詞はこの端末の中だけに保存します。</li><li><b>キーを変える</b> ― − / ＋ で曲を最大6半音まで上げ下げできます。グレーのバーも一緒に動きます。</li><li><b>自分に合うキー（任意）</b> ― 一度音域を測っておくと（⚙ →「マイ音域」）、曲ごとにおすすめのキーが表示されます。練習には必要ありません。</li><li><b>線が遅れるとき</b> ― Bluetoothのヘッドホンや一部の端末では遅れが出ます。歌ったあと、答え合わせの「遅延の補正」を動かすと線も一緒に動きます。そこにある「遅延を測る」で測ることもできます。</li><li><b>使ってよい曲で</b> ― 購入した曲や自分で録音した曲のファイルを使ってください。YouTube などのサイトから曲を取り込む機能はありません。</li></ol>
       <p class="help-more"><a href="/karaoketrainer/ja/guide/" target="_blank" rel="noopener" data-i18n="help.more" data-i18n-attr="href:guide.url">詳しいガイドを読む →</a></p>
     </div>
     <div class="dlg-actions">
@@ -564,7 +609,7 @@
   <dialog class="msg help" id="privacyDlg" tabindex="-1" aria-labelledby="privacyTitle">
     <h2 id="privacyTitle" data-i18n="menu.privacy">プライバシー</h2>
     <div class="help-body">
-      <ul class="help-list" data-i18n-html="privacy.body"><li><b>曲と声は端末の中だけ</b> ― 曲のファイルの分離と解析は、ブラウザの中だけで行います。マイクは歌っているときと音域を測るときだけ使い、声の解析と録音もブラウザの中だけで行います。サーバーには何も送りません。アカウント・Cookie・広告はありません。</li><li><b>ダウンロード</b> ― 曲を分離するために、ブラウザがこのサイトからAIモデルを、jsDelivr（CDN）から ONNX Runtime のライブラリをダウンロードします。歌を曲と一緒に MP3 で保存するときは、MP3 を作る lamejs も jsDelivr からダウンロードします。通常のダウンロードと同じく、IPアドレスとブラウザの情報が相手に届きます。曲や声の情報は送りません。</li><li><b>ブラウザに保存するもの</b> ― AIモデル、読み込んだ曲（次回すぐ開けるよう、分離したボーカルと伴奏、メロディの線）、各曲の直前の録音、測った場合はマイ音域、設定、オフラインで使うためのアプリ本体。曲は ⚙ →「保存した曲を削除」、モデルは ⚙ →「AIモデルを削除」、音域は「マイ音域」で削除できます。ブラウザの設定でこのサイトのデータを消すこともできます。</li><li><b>サーバーのログとアクセス数</b> ― このサイトは Cloudflare で公開しています。運用と安全のため、通常のアクセスログ（IPアドレス、日時、ページなど）が残ります。Cloudflare Web Analytics で、Cookie を使わずにページの表示回数を数えています（ページのURL、参照元、ブラウザの情報、読み込み時間）。</li><li><b>同意した場合のみ Google アナリティクス</b> – Cookie のバナーで「すべて同意」を選んだ場合に限り、Google アナリティクス（Cloudflare Zaraz 経由。Cloudflare のサーバーから IP アドレスの末尾を削って送信）でアプリの使われ方（見たページと時間、押したボタンと変えた設定、再生した時間、開いた曲の種類と長さ・分離の結果、歌ったあとの答え合わせの結果）を記録します。ファイル名・曲そのもの・あなたの声は送りません。選択はページ下の「Cookie の設定」から変えられます。</li>
+      <ul class="help-list" data-i18n-html="privacy.body"><li><b>曲と声は端末の中だけ</b> ― 曲のファイルの分離と解析は、ブラウザの中だけで行います。マイクは歌っているときと音域を測るときだけ使い、声の解析と録音もブラウザの中だけで行います。サーバーには何も送りません。アカウント・Cookie・広告はありません。</li><li><b>ダウンロード</b> ― 曲を分離するために、ブラウザがこのサイトからAIモデルを、jsDelivr（CDN）から ONNX Runtime のライブラリをダウンロードします。「歌詞を認識」を使うときは、音声認識のモデル（Whisper）をこのサイトから、Transformers.js を jsDelivr からダウンロードします。歌を曲と一緒に MP3 で保存するときは、MP3 を作る lamejs も jsDelivr からダウンロードします。通常のダウンロードと同じく、IPアドレスとブラウザの情報が相手に届きます。曲や声の情報は送りません。</li><li><b>ブラウザに保存するもの</b> ― AIモデル、使った場合は歌詞のモデル、読み込んだ曲（次回すぐ開けるよう、分離したボーカルと伴奏、メロディの線）、認識・貼り付け・修正した歌詞（送信・共有はしません）、各曲の直前の録音、測った場合はマイ音域、設定、オフラインで使うためのアプリ本体。曲は ⚙ →「保存した曲を削除」、モデルは ⚙ →「AIモデルを削除」、音域は「マイ音域」で削除できます。ブラウザの設定でこのサイトのデータを消すこともできます。</li><li><b>サーバーのログとアクセス数</b> ― このサイトは Cloudflare で公開しています。運用と安全のため、通常のアクセスログ（IPアドレス、日時、ページなど）が残ります。Cloudflare Web Analytics で、Cookie を使わずにページの表示回数を数えています（ページのURL、参照元、ブラウザの情報、読み込み時間）。</li><li><b>同意した場合のみ Google アナリティクス</b> – Cookie のバナーで「すべて同意」を選んだ場合に限り、Google アナリティクス（Cloudflare Zaraz 経由。Cloudflare のサーバーから IP アドレスの末尾を削って送信）でアプリの使われ方（見たページと時間、押したボタンと変えた設定、再生した時間、開いた曲の種類と長さ・分離と歌詞の認識の結果（歌詞そのものは送りません）、歌ったあとの答え合わせの結果）を記録します。ファイル名・曲そのもの・あなたの声は送りません。選択はページ下の「Cookie の設定」から変えられます。</li>
 <li><b>お問い合わせ</b> ― ご質問・ご意見は <a href="https://github.com/ktkwmr/KaraokeTrainer/issues" target="_blank" rel="noopener">GitHub Issues</a> へ。</li><li><b>詳しくは</b> ― <a href="/karaoketrainer/ja/privacy/" target="_blank" rel="noopener">プライバシーポリシー</a>と<a href="/karaoketrainer/ja/about/" target="_blank" rel="noopener">運営者情報</a>をご覧ください。</li></ul>
     </div>
     <div class="dlg-actions">
@@ -604,6 +649,37 @@
     <div class="dlg-actions">
       <button class="chip" id="confirmCancel" type="button" data-i18n="cancel">キャンセル</button>
       <button class="primary" id="confirmOk" type="button" data-i18n="del">削除</button>
+    </div>
+  </dialog>
+
+  <dialog class="msg" id="lyrDlg" tabindex="-1" aria-labelledby="lyrDlgTitle">
+    <h2 id="lyrDlgTitle" data-i18n="lyr.dlg.title">歌詞を認識</h2>
+    <p class="dlg-text" id="lyrDlgBody"></p>
+    <p class="dlg-size" id="lyrDlgSize"></p>
+    <div class="dlg-actions">
+      <button class="chip" id="lyrDlgCancel" type="button" data-i18n="cancel">キャンセル</button>
+      <button class="primary" id="lyrDlgOk" type="button" data-i18n="lyr.dlg.ok">始める</button>
+    </div>
+  </dialog>
+
+  <dialog class="msg" id="pasteDlg" tabindex="-1" aria-labelledby="pasteTitle">
+    <h2 id="pasteTitle" data-i18n="lyr.pasteTitle">歌詞を貼り付け</h2>
+    <p class="dlg-text" id="pasteBody" data-i18n="lyr.pasteBody">正しい歌詞を、行のとおりに貼り付けてください。認識したタイミングを使って歌に合わせて並べます（まだ認識していなければ先に認識します）。歌詞はこの端末の中だけに保存します。</p>
+    <textarea id="pasteText" aria-labelledby="pasteTitle" aria-describedby="pasteBody" spellcheck="false"></textarea>
+    <div class="dlg-actions">
+      <button class="chip" id="pasteCancel" type="button" data-i18n="cancel">キャンセル</button>
+      <button class="primary" id="pasteOk" type="button" data-i18n="lyr.pasteOk">歌に合わせる</button>
+    </div>
+  </dialog>
+
+  <dialog class="msg" id="wordDlg" tabindex="-1" aria-labelledby="wordTitle">
+    <h2 id="wordTitle" data-i18n="lyr.wordTitle">語を修正</h2>
+    <input class="text" type="text" id="wordText" aria-labelledby="wordTitle" aria-describedby="wordHint" autocomplete="off" spellcheck="false" />
+    <label class="check"><input type="checkbox" id="wordBr" /><span data-i18n="lyr.wordBr">ここから新しい行</span></label>
+    <p class="dlg-text" id="wordHint" data-i18n="lyr.wordHint">空にするとその語を削除します。歌うタイミングは、タイムラインで語の端をドラッグして変えられます。</p>
+    <div class="dlg-actions">
+      <button class="chip" id="wordCancel" type="button" data-i18n="cancel">キャンセル</button>
+      <button class="primary" id="wordOk" type="button" data-i18n="lyr.wordOk">保存</button>
     </div>
   </dialog>
 
@@ -749,6 +825,69 @@
           "mute.vocal": "Mute the vocal",
           "mute.acc": "Mute the accompaniment",
           "roll.next": "Singing starts in {n} s",
+          "lyr.label": "Lyrics",
+          "lyr.run": "Recognize the lyrics (AI)",
+          "lyr.rerun": "Recognize again",
+          "lyr.stop": "Stop recognizing",
+          "lyr.paste": "Paste the lyrics",
+          "lyr.show": "Show",
+          "lyr.edit": "Fix",
+          "lyr.undo": "Undo",
+          "lyr.hint": "Recognized lyrics are a draft. For the right words, use “Paste the lyrics”: the app fits them to the singing. Lyrics are kept only on this device.",
+          "lyr.editHint": "Tap a word on the timeline to fix it; drag a word's edge to change when it is sung.",
+          "lyr.demo": "The demo song has no lyrics: load a song to try them.",
+          "lyr.lane": "Lyrics",
+          "lyr.opts": "Recognition settings",
+          "lyr.model": "Model",
+          "lyr.lang": "Language",
+          "lyr.lang.auto": "Detect",
+          "lyr.lang.japanese": "Japanese",
+          "lyr.lang.english": "English",
+          "lyr.m.auto": "Automatic ({name})",
+          "lyr.m.turbo": "Large v3 Turbo – most accurate, needs WebGPU (about {mb} MB)",
+          "lyr.m.small": "Small – balanced (about {mb} MB)",
+          "lyr.m.base": "Base – lightest (about {mb} MB)",
+          "lyr.name.turbo": "Large v3 Turbo",
+          "lyr.name.small": "Small",
+          "lyr.name.base": "Base",
+          "lyr.m.none": "Not available on this site right now",
+          "lyr.note.gpu": "This browser can use WebGPU: Large v3 Turbo is the most accurate.",
+          "lyr.note.noGpu": "This browser cannot use WebGPU (or its 16-bit mode), so Large v3 Turbo is not offered; the others run on the CPU (slower).",
+          "lyr.note.mobile": "On a phone, recognition is heavy and can take several minutes: Base is the default.",
+          "lyr.noGpu": "{want} needs WebGPU, which this browser cannot use: using {name} instead (slower, less accurate).",
+          "lyr.dlg.title": "Recognize the lyrics",
+          "lyr.dlg.body": "The AI ({name}) listens to the separated vocal and writes the lyrics with their timing. It runs on this device: the song is not uploaded. Recognized lyrics are a draft; for the right words, paste the lyrics.",
+          "lyr.dlg.mobile": "On a phone this is heavy and can take several minutes. Keep the screen on and the app open.",
+          "lyr.dlg.size": "Download, first time only: about {mb} MB",
+          "lyr.dlg.ok": "Start",
+          "lyr.st.prep": "Getting ready…",
+          "lyr.st.download": "Downloading the lyrics model… {pct}% ({got} / {mb} MB)",
+          "lyr.st.lib": "Loading the speech recognition…",
+          "lyr.st.init": "Preparing the speech recognition…",
+          "lyr.st.run": "Recognizing the lyrics… {pct}%",
+          "lyr.st.done": "{n} words on the timeline. Recognized lyrics are a draft.",
+          "lyr.st.fitted": "The pasted lyrics are fitted to the singing ({n} words).",
+          "lyr.st.spread": "Without recognition, the pasted lyrics are spread over the singing: fix their timing by dragging.",
+          "lyr.st.none": "No lyrics were recognized in the vocal.",
+          "lyr.st.retry": "WebGPU did not work: trying again on the CPU with {name}…",
+          "lyr.st.wordsOnly": "This model gives only sentence timings, so the words are spread over each sentence.",
+          "lyr.err.nomodel": "Lyrics recognition is not available on this site right now. You can still paste the lyrics.",
+          "lyr.err.offline": "You are offline: the lyrics model could not be downloaded.",
+          "lyr.err.download": "The lyrics model could not be downloaded. Check the connection and try again.",
+          "lyr.err.memory": "Not enough memory for lyrics recognition. Close other tabs and apps, or choose a lighter model in “Recognition settings”.",
+          "lyr.err.gpu": "Recognition with WebGPU failed. Choose Small or Base in “Recognition settings”.",
+          "lyr.err.run": "Lyrics recognition stopped with an error. Try again, or choose a lighter model.",
+          "lyr.err.busy": "Wait until the song is separated.",
+          "lyr.rerun.title": "Recognize the lyrics again?",
+          "lyr.rerun.body": "The timing and your fixes are replaced. Pasted lyrics are kept and fitted again.",
+          "lyr.rerun.ok": "Recognize again",
+          "lyr.pasteTitle": "Paste the lyrics",
+          "lyr.pasteBody": "Paste the correct lyrics, keeping their lines. The app fits them to the singing with the recognized timing (it recognizes the vocal first if it has not yet). They are kept only on this device.",
+          "lyr.pasteOk": "Fit to the song",
+          "lyr.wordTitle": "Fix the word",
+          "lyr.wordBr": "A new line starts here",
+          "lyr.wordHint": "Leave it empty to delete the word. To change when a word is sung, drag its edge on the timeline.",
+          "lyr.wordOk": "Save",
           "vol.acc": "Accompaniment",
           "vol.mine": "My voice",
           "mute.mine": "Mute my voice",
@@ -851,8 +990,8 @@
           "home.url": "https://ktkwmr.com/",
           "help.more": "Read the full guide →",
           "about.license": "© 2026 ktkwmr · Licensed under the <a href=\"https://github.com/ktkwmr/KaraokeTrainer/blob/main/LICENSE\" target=\"_blank\" rel=\"noopener\">MIT License</a> · <a href=\"/karaoketrainer/about/\" target=\"_blank\" rel=\"noopener\">About this site</a>",
-          "help.body": "<li><b>Load a song</b> – Choose a song file you have (MP3, WAV, M4A, FLAC…, or a video such as MP4, of which only the sound is used; up to 10 minutes) or drop it on the box. The app separates the singer's voice from the accompaniment with AI and finds the melody. The first time it downloads the AI model (about 75 MB, once). Songs you loaded are kept on this device, so next time they open at once, even offline.</li><li><b>Listen</b> – Press ▶. The grey bars are the singer's melody, one bar per note: higher on the screen is a higher note. Use the “Vocal” slider: 0% is karaoke, 100% is the original, in between the singer becomes a quiet guide. The speaker buttons mute the vocal or the accompaniment. Pinch the line to zoom in or out in time; on a phone, drag it with one finger; on a computer, scroll with two fingers (or the wheel) to look ahead, back, up, or down. ▶ brings it back to where the song is playing.</li><li><b>Sing</b> – Put on headphones and press “Sing”. Your pitch is drawn as you sing: <b>green</b> = on pitch, <b>yellow</b> = close, <b>red</b> = off. A note counts as on pitch, and its bar fills with green, when the middle of your pitch over it is in the green range, so vibrato does not count against you. Singing an octave lower or higher than the original counts as on pitch; the app finds your octave by itself.</li><li><b>Look back</b> – When you stop (or the song ends), you see how much was on pitch, the parts that went off (tap one to play it again from just before it), and you can listen to your recording against the original singer: a “My voice” slider appears next to Vocal and Accompaniment, and the original vocal starts muted (turn it on to hear both). Your last take of each song is kept on this device and opens with the song next time. Singing again replaces it, and “Delete the recording” (next to “Sing”) deletes it. “Save (MP3)” saves the whole song as you hear it (vocal, accompaniment and your voice, at their volumes) as one file, for your own practice only: do not post or share it.</li><li><b>Change the key</b> – − / + moves the song up or down by up to 6 semitones; the grey bars move with it.</li><li><b>Find your key (optional)</b> – Measure your vocal range once (⚙ → My vocal range) and each song shows a suggested key. You do not need it to practice.</li><li><b>If the line is late</b> – Bluetooth headphones and some devices add delay. After you sing, move the “Delay correction” slider on the results (your line moves with it), or press “Measure the delay” there.</li><li><b>Use songs you may use</b> – Use song files you bought or recorded. The app does not take songs from YouTube or other sites.</li>",
-          "privacy.body": "<li><b>Your song and your voice stay on your device</b> – The song file is separated and analyzed only in your browser. The microphone is used only while you sing or measure your range, and your voice is analyzed and recorded only in your browser. Nothing is sent to a server. This app has no accounts or ads.</li><li><b>Downloads</b> – To separate a song, your browser downloads the AI model from this site and the ONNX Runtime library from jsDelivr (a CDN); when you save your singing with the song as MP3, also the lamejs MP3 encoder from jsDelivr. Like any download, they receive your IP address and browser information. Nothing about your song or voice is sent.</li><li><b>Data saved in your browser</b> – The AI model, the songs you loaded (the separated vocals and accompaniment and the melody line, so they open at once next time), your last take of each song, your vocal range if you measured it, your settings, and the app itself (to work offline). Delete songs with ⚙ → “Delete saved songs”, the model with ⚙ → “Delete the AI model”, your range in “My vocal range”, or clear this site's data in your browser settings.</li><li><b>Server logs and page views</b> – This site is hosted on Cloudflare. Standard access logs (such as IP address, time, and the requested page) are kept for operation and security. Cloudflare Web Analytics counts page views without cookies (the page URL, referrer, browser information, and page load time).</li><li><b>Google Analytics, only if you agree</b> – Only if you choose “Accept all” in the cookie banner, Google Analytics (through Cloudflare Zaraz, sent from Cloudflare's servers with a shortened IP address) records how the app is used: pages viewed and for how long, buttons tapped and settings changed, playing time, the kind and length of the songs opened and how the separation went, and the results shown after you sing. File names, the music itself, and your voice are never sent. Change your choice from “Cookie settings” at the bottom of the page.</li>\n<li><b>Contact</b> – Questions and feedback: <a href=\"https://github.com/ktkwmr/KaraokeTrainer/issues\" target=\"_blank\" rel=\"noopener\">GitHub Issues</a>.</li><li><b>Full policy</b> – See the <a href=\"/karaoketrainer/privacy/\" target=\"_blank\" rel=\"noopener\">privacy policy</a> and <a href=\"/karaoketrainer/about/\" target=\"_blank\" rel=\"noopener\">about this site</a>.</li>",
+          "help.body": "<li><b>Load a song</b> – Choose a song file you have (MP3, WAV, M4A, FLAC…, or a video such as MP4, of which only the sound is used; up to 10 minutes) or drop it on the box. The app separates the singer's voice from the accompaniment with AI and finds the melody. The first time it downloads the AI model (about 75 MB, once). Songs you loaded are kept on this device, so next time they open at once, even offline.</li><li><b>Listen</b> – Press ▶. The grey bars are the singer's melody, one bar per note: higher on the screen is a higher note. Use the “Vocal” slider: 0% is karaoke, 100% is the original, in between the singer becomes a quiet guide. The speaker buttons mute the vocal or the accompaniment. Pinch the line to zoom in or out in time; on a phone, drag it with one finger; on a computer, scroll with two fingers (or the wheel) to look ahead, back, up, or down. ▶ brings it back to where the song is playing.</li><li><b>Sing</b> – Put on headphones and press “Sing”. Your pitch is drawn as you sing: <b>green</b> = on pitch, <b>yellow</b> = close, <b>red</b> = off. A note counts as on pitch, and its bar fills with green, when the middle of your pitch over it is in the green range, so vibrato does not count against you. Singing an octave lower or higher than the original counts as on pitch; the app finds your octave by itself.</li><li><b>Look back</b> – When you stop (or the song ends), you see how much was on pitch, the parts that went off (tap one to play it again from just before it), and you can listen to your recording against the original singer: a “My voice” slider appears next to Vocal and Accompaniment, and the original vocal starts muted (turn it on to hear both). Your last take of each song is kept on this device and opens with the song next time. Singing again replaces it, and “Delete the recording” (next to “Sing”) deletes it. “Save (MP3)” saves the whole song as you hear it (vocal, accompaniment and your voice, at their volumes) as one file, for your own practice only: do not post or share it.</li><li><b>Lyrics (optional)</b> – “Recognize the lyrics (AI)” listens to the separated vocal on this device and shows the words under the notes, timed to the singing, with the current line in large type. The first time it downloads a speech recognition model (Whisper; the size is shown before it starts). Recognized lyrics are a draft: “Paste the lyrics” fits the correct lyrics to the same timing. With “Fix” on, tap a word to change it or drag its edge to move it; “Undo” takes a change back. Lyrics are kept only on this device.</li><li><b>Change the key</b> – − / + moves the song up or down by up to 6 semitones; the grey bars move with it.</li><li><b>Find your key (optional)</b> – Measure your vocal range once (⚙ → My vocal range) and each song shows a suggested key. You do not need it to practice.</li><li><b>If the line is late</b> – Bluetooth headphones and some devices add delay. After you sing, move the “Delay correction” slider on the results (your line moves with it), or press “Measure the delay” there.</li><li><b>Use songs you may use</b> – Use song files you bought or recorded. The app does not take songs from YouTube or other sites.</li>",
+          "privacy.body": "<li><b>Your song and your voice stay on your device</b> – The song file is separated and analyzed only in your browser. The microphone is used only while you sing or measure your range, and your voice is analyzed and recorded only in your browser. Nothing is sent to a server. This app has no accounts or ads.</li><li><b>Downloads</b> – To separate a song, your browser downloads the AI model from this site and the ONNX Runtime library from jsDelivr (a CDN); when you use “Recognize the lyrics”, the speech recognition model (Whisper) from this site and Transformers.js from jsDelivr; when you save your singing with the song as MP3, also the lamejs MP3 encoder from jsDelivr. Like any download, they receive your IP address and browser information. Nothing about your song or voice is sent.</li><li><b>Data saved in your browser</b> – The AI model, the lyrics model if you used it, the songs you loaded (the separated vocals and accompaniment and the melody line, so they open at once next time), the lyrics you recognized, pasted or fixed (never sent or shared), your last take of each song, your vocal range if you measured it, your settings, and the app itself (to work offline). Delete songs with ⚙ → “Delete saved songs”, the model with ⚙ → “Delete the AI model”, your range in “My vocal range”, or clear this site's data in your browser settings.</li><li><b>Server logs and page views</b> – This site is hosted on Cloudflare. Standard access logs (such as IP address, time, and the requested page) are kept for operation and security. Cloudflare Web Analytics counts page views without cookies (the page URL, referrer, browser information, and page load time).</li><li><b>Google Analytics, only if you agree</b> – Only if you choose “Accept all” in the cookie banner, Google Analytics (through Cloudflare Zaraz, sent from Cloudflare's servers with a shortened IP address) records how the app is used: pages viewed and for how long, buttons tapped and settings changed, playing time, the kind and length of the songs opened and how the separation and the lyrics recognition went (never the lyrics), and the results shown after you sing. File names, the music itself, and your voice are never sent. Change your choice from “Cookie settings” at the bottom of the page.</li>\n<li><b>Contact</b> – Questions and feedback: <a href=\"https://github.com/ktkwmr/KaraokeTrainer/issues\" target=\"_blank\" rel=\"noopener\">GitHub Issues</a>.</li><li><b>Full policy</b> – See the <a href=\"/karaoketrainer/privacy/\" target=\"_blank\" rel=\"noopener\">privacy policy</a> and <a href=\"/karaoketrainer/about/\" target=\"_blank\" rel=\"noopener\">about this site</a>.</li>",
           "intro.title": "Karaoke practice: sing along and see your pitch over the original melody",
           "intro.body": "<p>Karaoke Trainer is a free practice tool for people who love singing, no sheet music needed. Load a song file you have, and AI separates the singer's voice from the accompaniment and turns the singer's melody into <b>note bars</b>, as on a karaoke machine. Press “Sing” and your own pitch is drawn over it as you sing, so you can <b>see</b> where you went flat or sharp.</p><p>The <b>Vocal</b> slider goes from 0% (karaoke: the accompaniment only) to 100% (the original); in between, the singer becomes a quiet guide voice. You can change the key by up to 6 semitones up or down; the bars move with it. The tempo can be slowed down to 50% (or sped up to 150%) without changing the key, to learn a fast passage. Singing an octave lower or higher than the original singer, as many men do with songs by women and the other way round, counts as on pitch.</p><p>When you stop, the app shows how much of the melody you sang on pitch, lists the parts that went off (tap one to sing it again), and lets you listen to your recording against the original singer's voice. If you measure your vocal range once, each song also shows the key that suits your voice. You can skip that: the practice works without it.</p><p>Everything runs <b>in your browser</b>: your song and your voice are not uploaded anywhere. The first song downloads the AI model (about 75 MB, once); songs you loaded are kept on this device and open at once next time, even offline. Use headphones while singing. Supported files: MP3, WAV, M4A (AAC), FLAC, OGG and most formats your browser can play, and video files such as MP4 (only the sound is used), up to 10 minutes. Free, no sign-up, no ads.</p><h2>Guides</h2><ul><li><a href=\"/karaoketrainer/guide/\" target=\"_blank\" rel=\"noopener\">How to use Karaoke Trainer</a></li><li><a href=\"/karaoketrainer/faq/\" target=\"_blank\" rel=\"noopener\">Frequently asked questions</a></li></ul>",
           "foot.meta": "<span>Karaoke Trainer · © 2026 ktkwmr</span><a href=\"/karaoketrainer/privacy/\" target=\"_blank\" rel=\"noopener\">Privacy policy</a><a href=\"/karaoketrainer/about/\" target=\"_blank\" rel=\"noopener\">About this site</a><a href=\"#\" class=\"cookie-settings\">Cookie settings</a><a href=\"https://github.com/ktkwmr/KaraokeTrainer\" target=\"_blank\" rel=\"noopener\">Source code on GitHub</a><a href=\"https://github.com/ktkwmr/KaraokeTrainer/issues\" target=\"_blank\" rel=\"noopener\">Feedback</a><a href=\"https://ktkwmr.com/\" target=\"_blank\" rel=\"noopener\">More apps by ktkwmr</a>"
@@ -985,6 +1124,69 @@
           "mute.vocal": "ボーカルをミュート",
           "mute.acc": "伴奏をミュート",
           "roll.next": "歌い出しまで {n}秒",
+          "lyr.label": "歌詞",
+          "lyr.run": "歌詞を認識（AI）",
+          "lyr.rerun": "再解析",
+          "lyr.stop": "認識を中止",
+          "lyr.paste": "歌詞を貼り付け",
+          "lyr.show": "表示",
+          "lyr.edit": "修正",
+          "lyr.undo": "元に戻す",
+          "lyr.hint": "認識結果は下書きです。正確な歌詞は「歌詞を貼り付け」をご利用ください（歌に合わせて並べます）。歌詞はこの端末の中だけに保存します。",
+          "lyr.editHint": "タイムラインの語をタップで修正、語の端をドラッグで歌うタイミングを調整できます。",
+          "lyr.demo": "デモ曲には歌詞がありません。曲を読み込むと使えます。",
+          "lyr.lane": "歌詞",
+          "lyr.opts": "認識の設定",
+          "lyr.model": "モデル",
+          "lyr.lang": "言語",
+          "lyr.lang.auto": "自動",
+          "lyr.lang.japanese": "日本語",
+          "lyr.lang.english": "英語",
+          "lyr.m.auto": "自動（{name}）",
+          "lyr.m.turbo": "Large v3 Turbo（高精度・WebGPU が必要・約{mb}MB）",
+          "lyr.m.small": "Small（標準・約{mb}MB）",
+          "lyr.m.base": "Base（軽量・約{mb}MB）",
+          "lyr.name.turbo": "Large v3 Turbo",
+          "lyr.name.small": "Small",
+          "lyr.name.base": "Base",
+          "lyr.m.none": "いまこのサイトでは使えません",
+          "lyr.note.gpu": "このブラウザは WebGPU が使えるので、Large v3 Turbo（高精度）を使えます。",
+          "lyr.note.noGpu": "このブラウザは WebGPU（またはその16ビットの計算）が使えないため、Large v3 Turbo は選べません。ほかのモデルは CPU で動きます（遅め）。",
+          "lyr.note.mobile": "スマホでは認識が重く、数分以上かかることがあるため、Base を既定にしています。",
+          "lyr.noGpu": "{want} には WebGPU が必要ですが、このブラウザでは使えないため {name} で認識します（遅く、精度も下がります）。",
+          "lyr.dlg.title": "歌詞を認識",
+          "lyr.dlg.body": "AI（{name}）が分離したボーカルを聞き取り、歌詞とタイミングを書き出します。処理はこの端末の中だけで行い、曲はアップロードしません。認識結果は下書きです。正確な歌詞は貼り付けてください。",
+          "lyr.dlg.mobile": "スマホでは重く、数分以上かかることがあります。画面をつけたまま、アプリを開いたままにしてください。",
+          "lyr.dlg.size": "ダウンロード（初回のみ）：約{mb}MB",
+          "lyr.dlg.ok": "始める",
+          "lyr.st.prep": "準備しています…",
+          "lyr.st.download": "歌詞のモデルをダウンロードしています… {pct}%（{got} / {mb} MB）",
+          "lyr.st.lib": "音声認識を読み込んでいます…",
+          "lyr.st.init": "音声認識を準備しています…",
+          "lyr.st.run": "歌詞を認識しています… {pct}%",
+          "lyr.st.done": "{n} 語をタイムラインに並べました。認識結果は下書きです。",
+          "lyr.st.fitted": "貼り付けた歌詞を歌に合わせて並べました（{n} 語）。",
+          "lyr.st.spread": "認識なしで、貼り付けた歌詞を歌っている区間に均等に並べました。ドラッグでタイミングを直してください。",
+          "lyr.st.none": "ボーカルから歌詞を認識できませんでした。",
+          "lyr.st.retry": "WebGPU で動かなかったため、CPU と {name} でやり直しています…",
+          "lyr.st.wordsOnly": "このモデルは文ごとのタイミングしか出せないため、文の中で語を均等に並べました。",
+          "lyr.err.nomodel": "歌詞の認識はいまこのサイトでは使えません。歌詞の貼り付けは使えます。",
+          "lyr.err.offline": "オフラインのため、歌詞のモデルをダウンロードできませんでした。",
+          "lyr.err.download": "歌詞のモデルをダウンロードできませんでした。接続を確かめて、もう一度お試しください。",
+          "lyr.err.memory": "メモリが足りず、歌詞を認識できませんでした。ほかのタブやアプリを閉じるか、「認識の設定」で軽いモデルを選んでください。",
+          "lyr.err.gpu": "WebGPU での認識に失敗しました。「認識の設定」で Small か Base を選んでください。",
+          "lyr.err.run": "歌詞の認識がエラーで止まりました。もう一度試すか、軽いモデルを選んでください。",
+          "lyr.err.busy": "曲の分離が終わるまでお待ちください。",
+          "lyr.rerun.title": "歌詞を認識し直しますか？",
+          "lyr.rerun.body": "今のタイミングと修正は置き換わります。貼り付けた歌詞は残し、もう一度合わせます。",
+          "lyr.rerun.ok": "認識し直す",
+          "lyr.pasteTitle": "歌詞を貼り付け",
+          "lyr.pasteBody": "正しい歌詞を、行のとおりに貼り付けてください。認識したタイミングを使って歌に合わせて並べます（まだ認識していなければ先に認識します）。歌詞はこの端末の中だけに保存します。",
+          "lyr.pasteOk": "歌に合わせる",
+          "lyr.wordTitle": "語を修正",
+          "lyr.wordBr": "ここから新しい行",
+          "lyr.wordHint": "空にするとその語を削除します。歌うタイミングは、タイムラインで語の端をドラッグして変えられます。",
+          "lyr.wordOk": "保存",
           "vol.acc": "伴奏",
           "vol.mine": "自分の声",
           "mute.mine": "自分の声をミュート",
@@ -1087,8 +1289,8 @@
           "home.url": "https://ktkwmr.com/ja/",
           "help.more": "詳しいガイドを読む →",
           "about.license": "© 2026 ktkwmr・<a href=\"https://github.com/ktkwmr/KaraokeTrainer/blob/main/LICENSE\" target=\"_blank\" rel=\"noopener\">MITライセンス</a>・<a href=\"/karaoketrainer/ja/about/\" target=\"_blank\" rel=\"noopener\">運営者情報</a>",
-          "help.body": "<li><b>曲を読み込む</b> ― 手持ちの曲のファイル（MP3、WAV、M4A、FLAC など。MP4 などの動画も可で、音声だけを使う。10分まで）を選ぶか、枠にドロップします。AIが歌手の声と伴奏を分け、メロディを取り出します。初回はAIモデル（約75MB、1回だけ）をダウンロードします。読み込んだ曲はこの端末に保存されるので、次からはすぐに（オフラインでも）開けます。</li><li><b>聴く</b> ― ▶ を押します。グレーのバーが歌手のメロディで（1つの音に1本）、画面の上ほど高い音です。「ボーカル」のスライダーは 0% でカラオケ、100% で原曲どおり、間にすると歌手の声が小さなガイドになります。スピーカーのボタンでボーカルや伴奏をミュートできます。線はピンチで時間方向に拡大・縮小でき、スマホでは1本指のドラッグ、パソコンでは2本指のスクロール（またはホイール）で前後・上下を見られます。▶ を押すと再生位置に戻ります。</li><li><b>歌う</b> ― ヘッドホンをつけて「歌う」を押します。歌うとあなたの音程が線で描かれます。<b>緑</b>＝合っている、<b>黄</b>＝惜しい、<b>赤</b>＝外れ。音ごとに、その間のあなたの音程の真ん中が緑の範囲なら正解で、バーが緑に塗られます（ビブラートで揺れても外れになりません）。原曲より1オクターブ下や上で歌っても正解です。あなたのオクターブは自動で判定します。</li><li><b>答え合わせ</b> ― 止めると（または曲が終わると）、音程が合っていた割合と、ズレが大きかったところが表示されます（タップでその少し前から再生）。自分の録音と原曲の歌手の声を聴き比べることもできます（「ボーカル」「伴奏」の下に「自分の声」のスライダーが出ます。原曲のボーカルは最初はミュートで、オンにすると重ねて聴けます）。各曲の直前の1回分の録音はこの端末に残り、次に曲を開くと一緒に開きます。もう一度歌うと置き換わり、「歌う」の横の「録音を削除」で消せます。「保存（MP3）」で、曲の全体を聞こえているとおりに（ボーカル・伴奏・自分の声の音量のとおり）1つのファイルにできます。自分の練習用だけに使い、投稿・共有はしないでください。</li><li><b>キーを変える</b> ― − / ＋ で曲を最大6半音まで上げ下げできます。グレーのバーも一緒に動きます。</li><li><b>自分に合うキー（任意）</b> ― 一度音域を測っておくと（⚙ →「マイ音域」）、曲ごとにおすすめのキーが表示されます。練習には必要ありません。</li><li><b>線が遅れるとき</b> ― Bluetoothのヘッドホンや一部の端末では遅れが出ます。歌ったあと、答え合わせの「遅延の補正」を動かすと線も一緒に動きます。そこにある「遅延を測る」で測ることもできます。</li><li><b>使ってよい曲で</b> ― 購入した曲や自分で録音した曲のファイルを使ってください。YouTube などのサイトから曲を取り込む機能はありません。</li>",
-          "privacy.body": "<li><b>曲と声は端末の中だけ</b> ― 曲のファイルの分離と解析は、ブラウザの中だけで行います。マイクは歌っているときと音域を測るときだけ使い、声の解析と録音もブラウザの中だけで行います。サーバーには何も送りません。アカウント・Cookie・広告はありません。</li><li><b>ダウンロード</b> ― 曲を分離するために、ブラウザがこのサイトからAIモデルを、jsDelivr（CDN）から ONNX Runtime のライブラリをダウンロードします。歌を曲と一緒に MP3 で保存するときは、MP3 を作る lamejs も jsDelivr からダウンロードします。通常のダウンロードと同じく、IPアドレスとブラウザの情報が相手に届きます。曲や声の情報は送りません。</li><li><b>ブラウザに保存するもの</b> ― AIモデル、読み込んだ曲（次回すぐ開けるよう、分離したボーカルと伴奏、メロディの線）、各曲の直前の録音、測った場合はマイ音域、設定、オフラインで使うためのアプリ本体。曲は ⚙ →「保存した曲を削除」、モデルは ⚙ →「AIモデルを削除」、音域は「マイ音域」で削除できます。ブラウザの設定でこのサイトのデータを消すこともできます。</li><li><b>サーバーのログとアクセス数</b> ― このサイトは Cloudflare で公開しています。運用と安全のため、通常のアクセスログ（IPアドレス、日時、ページなど）が残ります。Cloudflare Web Analytics で、Cookie を使わずにページの表示回数を数えています（ページのURL、参照元、ブラウザの情報、読み込み時間）。</li><li><b>同意した場合のみ Google アナリティクス</b> – Cookie のバナーで「すべて同意」を選んだ場合に限り、Google アナリティクス（Cloudflare Zaraz 経由。Cloudflare のサーバーから IP アドレスの末尾を削って送信）でアプリの使われ方（見たページと時間、押したボタンと変えた設定、再生した時間、開いた曲の種類と長さ・分離の結果、歌ったあとの答え合わせの結果）を記録します。ファイル名・曲そのもの・あなたの声は送りません。選択はページ下の「Cookie の設定」から変えられます。</li>\n<li><b>お問い合わせ</b> ― ご質問・ご意見は <a href=\"https://github.com/ktkwmr/KaraokeTrainer/issues\" target=\"_blank\" rel=\"noopener\">GitHub Issues</a> へ。</li><li><b>詳しくは</b> ― <a href=\"/karaoketrainer/ja/privacy/\" target=\"_blank\" rel=\"noopener\">プライバシーポリシー</a>と<a href=\"/karaoketrainer/ja/about/\" target=\"_blank\" rel=\"noopener\">運営者情報</a>をご覧ください。</li>",
+          "help.body": "<li><b>曲を読み込む</b> ― 手持ちの曲のファイル（MP3、WAV、M4A、FLAC など。MP4 などの動画も可で、音声だけを使う。10分まで）を選ぶか、枠にドロップします。AIが歌手の声と伴奏を分け、メロディを取り出します。初回はAIモデル（約75MB、1回だけ）をダウンロードします。読み込んだ曲はこの端末に保存されるので、次からはすぐに（オフラインでも）開けます。</li><li><b>聴く</b> ― ▶ を押します。グレーのバーが歌手のメロディで（1つの音に1本）、画面の上ほど高い音です。「ボーカル」のスライダーは 0% でカラオケ、100% で原曲どおり、間にすると歌手の声が小さなガイドになります。スピーカーのボタンでボーカルや伴奏をミュートできます。線はピンチで時間方向に拡大・縮小でき、スマホでは1本指のドラッグ、パソコンでは2本指のスクロール（またはホイール）で前後・上下を見られます。▶ を押すと再生位置に戻ります。</li><li><b>歌う</b> ― ヘッドホンをつけて「歌う」を押します。歌うとあなたの音程が線で描かれます。<b>緑</b>＝合っている、<b>黄</b>＝惜しい、<b>赤</b>＝外れ。音ごとに、その間のあなたの音程の真ん中が緑の範囲なら正解で、バーが緑に塗られます（ビブラートで揺れても外れになりません）。原曲より1オクターブ下や上で歌っても正解です。あなたのオクターブは自動で判定します。</li><li><b>答え合わせ</b> ― 止めると（または曲が終わると）、音程が合っていた割合と、ズレが大きかったところが表示されます（タップでその少し前から再生）。自分の録音と原曲の歌手の声を聴き比べることもできます（「ボーカル」「伴奏」の下に「自分の声」のスライダーが出ます。原曲のボーカルは最初はミュートで、オンにすると重ねて聴けます）。各曲の直前の1回分の録音はこの端末に残り、次に曲を開くと一緒に開きます。もう一度歌うと置き換わり、「歌う」の横の「録音を削除」で消せます。「保存（MP3）」で、曲の全体を聞こえているとおりに（ボーカル・伴奏・自分の声の音量のとおり）1つのファイルにできます。自分の練習用だけに使い、投稿・共有はしないでください。</li><li><b>歌詞（任意）</b> ― 「歌詞を認識（AI）」で、分離したボーカルをこの端末の中で聞き取り、歌に合わせたタイミングで歌詞を音のバーの下に表示します（今の行は大きな文字でも表示）。初回は音声認識のモデル（Whisper。始める前に大きさを表示）をダウンロードします。認識結果は下書きです。「歌詞を貼り付け」で正しい歌詞を同じタイミングに合わせられます。「修正」をオンにすると、語をタップで直し、語の端をドラッグで動かせます。「元に戻す」で取り消せます。歌詞はこの端末の中だけに保存します。</li><li><b>キーを変える</b> ― − / ＋ で曲を最大6半音まで上げ下げできます。グレーのバーも一緒に動きます。</li><li><b>自分に合うキー（任意）</b> ― 一度音域を測っておくと（⚙ →「マイ音域」）、曲ごとにおすすめのキーが表示されます。練習には必要ありません。</li><li><b>線が遅れるとき</b> ― Bluetoothのヘッドホンや一部の端末では遅れが出ます。歌ったあと、答え合わせの「遅延の補正」を動かすと線も一緒に動きます。そこにある「遅延を測る」で測ることもできます。</li><li><b>使ってよい曲で</b> ― 購入した曲や自分で録音した曲のファイルを使ってください。YouTube などのサイトから曲を取り込む機能はありません。</li>",
+          "privacy.body": "<li><b>曲と声は端末の中だけ</b> ― 曲のファイルの分離と解析は、ブラウザの中だけで行います。マイクは歌っているときと音域を測るときだけ使い、声の解析と録音もブラウザの中だけで行います。サーバーには何も送りません。アカウント・Cookie・広告はありません。</li><li><b>ダウンロード</b> ― 曲を分離するために、ブラウザがこのサイトからAIモデルを、jsDelivr（CDN）から ONNX Runtime のライブラリをダウンロードします。「歌詞を認識」を使うときは、音声認識のモデル（Whisper）をこのサイトから、Transformers.js を jsDelivr からダウンロードします。歌を曲と一緒に MP3 で保存するときは、MP3 を作る lamejs も jsDelivr からダウンロードします。通常のダウンロードと同じく、IPアドレスとブラウザの情報が相手に届きます。曲や声の情報は送りません。</li><li><b>ブラウザに保存するもの</b> ― AIモデル、使った場合は歌詞のモデル、読み込んだ曲（次回すぐ開けるよう、分離したボーカルと伴奏、メロディの線）、認識・貼り付け・修正した歌詞（送信・共有はしません）、各曲の直前の録音、測った場合はマイ音域、設定、オフラインで使うためのアプリ本体。曲は ⚙ →「保存した曲を削除」、モデルは ⚙ →「AIモデルを削除」、音域は「マイ音域」で削除できます。ブラウザの設定でこのサイトのデータを消すこともできます。</li><li><b>サーバーのログとアクセス数</b> ― このサイトは Cloudflare で公開しています。運用と安全のため、通常のアクセスログ（IPアドレス、日時、ページなど）が残ります。Cloudflare Web Analytics で、Cookie を使わずにページの表示回数を数えています（ページのURL、参照元、ブラウザの情報、読み込み時間）。</li><li><b>同意した場合のみ Google アナリティクス</b> – Cookie のバナーで「すべて同意」を選んだ場合に限り、Google アナリティクス（Cloudflare Zaraz 経由。Cloudflare のサーバーから IP アドレスの末尾を削って送信）でアプリの使われ方（見たページと時間、押したボタンと変えた設定、再生した時間、開いた曲の種類と長さ・分離と歌詞の認識の結果（歌詞そのものは送りません）、歌ったあとの答え合わせの結果）を記録します。ファイル名・曲そのもの・あなたの声は送りません。選択はページ下の「Cookie の設定」から変えられます。</li>\n<li><b>お問い合わせ</b> ― ご質問・ご意見は <a href=\"https://github.com/ktkwmr/KaraokeTrainer/issues\" target=\"_blank\" rel=\"noopener\">GitHub Issues</a> へ。</li><li><b>詳しくは</b> ― <a href=\"/karaoketrainer/ja/privacy/\" target=\"_blank\" rel=\"noopener\">プライバシーポリシー</a>と<a href=\"/karaoketrainer/ja/about/\" target=\"_blank\" rel=\"noopener\">運営者情報</a>をご覧ください。</li>",
           "intro.title": "カラオケ練習：原曲のメロディと自分の音程を重ねて見られる無料ツール",
           "intro.body": "<p>Karaoke Trainer（カラオケトレーナー）は、楽譜が読めなくても使える歌の練習ツールです。手持ちの曲のファイルを読み込むと、AIが歌手の声と伴奏を分け、歌手のメロディをカラオケのような<b>音のバー</b>にします。「歌う」を押して歌うと、あなたの音程がその上に重ねて描かれるので、どこで高すぎたか・低すぎたかが<b>目で見て</b>わかります。</p><p><b>ボーカル</b>のスライダーは、0%（カラオケ：伴奏だけ）から100%（原曲どおり）まで。間にすると、歌手の声が小さなガイドボーカルになります。最大6半音までキーを変えることもでき、バーも一緒に動きます。キーはそのままでテンポを 50%（速くするなら 150%）まで変えられるので、速いところをゆっくり覚えることもできます。男性が女性の曲を（またはその逆を）1オクターブ下や上で歌うのはよくあることなので、オクターブ違いは正解として判定します。</p><p>止めると、メロディのうち音程が合っていた割合と、ズレが大きかったところの一覧（タップでそこから歌い直せます）が表示され、自分の録音と原曲の歌手の声を聴き比べられます。一度自分の音域を測っておくと、曲ごとに自分の声に合うキーも表示されます。測らなくても練習には使えます。</p><p>すべて<b>ブラウザの中</b>で動き、曲もあなたの声もアップロードしません。最初の曲でAIモデル（約75MB、1回だけ）をダウンロードします。読み込んだ曲はこの端末に保存され、次からはすぐに（オフラインでも）開けます。歌うときはヘッドホンを使ってください。対応形式：MP3、WAV、M4A（AAC）、FLAC、OGG など、ブラウザで再生できるほとんどの形式と、MP4 などの動画（音声だけを使う）。10分まで。無料・登録不要・広告なし。</p><h2>ガイド</h2><ul><li><a href=\"/karaoketrainer/ja/guide/\" target=\"_blank\" rel=\"noopener\">Karaoke Trainer の使い方</a></li><li><a href=\"/karaoketrainer/ja/faq/\" target=\"_blank\" rel=\"noopener\">よくある質問</a></li></ul>",
           "foot.meta": "<span>Karaoke Trainer・© 2026 ktkwmr</span><a href=\"/karaoketrainer/ja/privacy/\" target=\"_blank\" rel=\"noopener\">プライバシーポリシー</a><a href=\"/karaoketrainer/ja/about/\" target=\"_blank\" rel=\"noopener\">運営者情報</a><a href=\"#\" class=\"cookie-settings\">Cookie の設定</a><a href=\"https://github.com/ktkwmr/KaraokeTrainer\" target=\"_blank\" rel=\"noopener\">ソースコード（GitHub）</a><a href=\"https://github.com/ktkwmr/KaraokeTrainer/issues\" target=\"_blank\" rel=\"noopener\">フィードバック</a><a href=\"https://ktkwmr.com/ja/\" target=\"_blank\" rel=\"noopener\">ktkwmr のほかのアプリ</a>"
@@ -1167,7 +1369,7 @@
       const STATE_KEY = "karaoketrainer-state";
       const RANGE_KEY = "karaoketrainer-range";
       function freshState() {
-        return { v: 1, vocal: 100, acc: 100, vocalMute: false, accMute: false, mine: 100, mineMute: false, strict: "normal", latency: null, latencySrc: "auto", ns: false, ec: false, agc: false, phonesOk: false };
+        return { v: 1, vocal: 100, acc: 100, vocalMute: false, accMute: false, mine: 100, mineMute: false, strict: "normal", latency: null, latencySrc: "auto", ns: false, ec: false, agc: false, phonesOk: false, lyrics: true, lyrModel: "auto", lyrLang: "auto" };
       }
       let store = (function () {
         const s = freshState();
@@ -1184,6 +1386,9 @@
             s.vocalMute = o.vocalMute === true; s.accMute = o.accMute === true;
             if (typeof o.mine === "number" && isFinite(o.mine)) s.mine = Math.max(0, Math.min(200, Math.round(o.mine)));
             s.mineMute = o.mineMute === true;
+            s.lyrics = o.lyrics !== false;
+            if (["auto", "turbo", "small", "base"].indexOf(o.lyrModel) >= 0) s.lyrModel = o.lyrModel;
+            if (["auto", "japanese", "english"].indexOf(o.lyrLang) >= 0) s.lyrLang = o.lyrLang;
           }
         } catch (e) {}
         return s;
@@ -1309,13 +1514,15 @@
       // "songs": { hash, stems: [[vocal L, R], [acc L, R]] (Int16Array), line (Float32Array), lineV, beats (Float64Array | null), beatsV }
       // "takes": { hash, take } – your last take of the song, saved by itself each time you stop, so the
       //   song's stems are not written again (version 1 kept it in "songs" as take: moved when the song opens)
-      const STORES = ["index", "songs", "takes"];
+      // "lyrics": { hash, v, words, asr, text, source, model, lang, edited } – the song's lyrics on the timeline
+      //   (version 3; see "Lyrics" below). Only on this device: never exported or shared
+      const STORES = ["index", "songs", "takes", "lyrics"];
       let dbPromise = null;
       function db() {
         if (!dbPromise) {
           dbPromise = new Promise(function (resolve, reject) {
             if (!window.indexedDB) { reject(new Error("no IndexedDB")); return; }
-            const r = indexedDB.open("karaoketrainer", 2);
+            const r = indexedDB.open("karaoketrainer", 3);
             r.onupgradeneeded = function (e) {
               const d = r.result;
               if (e.oldVersion < 1) {
@@ -1323,6 +1530,7 @@
                 d.createObjectStore("songs", { keyPath: "hash" });
               }
               if (e.oldVersion < 2) d.createObjectStore("takes", { keyPath: "hash" });
+              if (e.oldVersion < 3) d.createObjectStore("lyrics", { keyPath: "hash" });
             };
             // Another tab with the old version open: it is asked to close its connection (below)
             r.onblocked = function () { console.warn("IndexedDB upgrade blocked by another tab"); };
@@ -1923,6 +2131,7 @@
         stopSinging(false);
         cancelKey();
         song = s;
+        loadLyrics(s);
         cur = s.stems;
         semis = 0;
         tempo = 100;
@@ -2926,6 +3135,517 @@
         setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
       }
 
+      // ---------- Lyrics (lyrics.js, whisper.js) ----------
+      // On request, Whisper (whisper.js, in a worker) listens to the separated vocal and gives words with their times.
+      // Pasted lyrics are fitted to those times, and word starts snap to the note starts of the melody line
+      // (lyrics.js). Shown in a lane under the notes (same time axis, so it zooms and scrolls with them) and as the
+      // current / next line in large type under the roll. Words can be fixed (text: tap; timing: drag an edge) with
+      // undo. Kept per song in IndexedDB ("lyrics") on this device only: no export or sharing, since the lyrics
+      // of a song belong to its rights holders.
+      // Keep WHISPER_DIR / WHISPER_CACHE in sync with whisper.js, sw.js (KEEP) and scripts/fetch-whisper.mjs
+      const WHISPER_DIR = "models/whisper-v1/";
+      const WHISPER_CACHE = "karaoketrainer-whisper-v1";
+      const LIB_MB = 27;       // Transformers.js and its ONNX Runtime WebAssembly file (jsDelivr, once)
+      const LYRICS_V = 1;      // the saved lyrics' format
+      const LANE_H = 44;       // px: the lyrics lane under the notes (the roll grows by as much: .rollwrap.lyr)
+      const UNDO_MAX = 30;
+      const LYR_MODELS = ["turbo", "small", "base"];
+      let lyMod = null, lyModP = null; // lyrics.js
+      let lyrics = null;       // { words: [{ t, s, e, br }], asr: [{ t, s, e }] | null, text, source: "asr" | "paste", model, lang, edited }
+      let lyrUndo = [];        // earlier words (JSON), newest last
+      let lyrEditing = false;
+      let lyrJob = null;       // the whisper.js worker while recognizing
+      let lyrModels = null;    // models on this site (models/whisper-v1/manifest.json): { id: { repo, gpu, dtype, bytes, files } }
+      let gpuP = null;
+      function lyricsMod() {
+        if (!lyModP) lyModP = import(new URL("lyrics.js", document.baseURI).href).then(function (m) { lyMod = m; return m; });
+        lyModP.catch(function () { lyModP = null; });
+        return lyModP;
+      }
+      function laneOn() { return !!(store.lyrics && song && !song.demo && lyrics && lyrics.words.length && lyMod); }
+      function setLyrState(text) { const e = $("lyrState"); e.textContent = text || ""; e.hidden = !text; }
+      function renderLyr() {
+        const has = !!(lyrics && lyrics.words.length), demo = !song || song.demo;
+        $("lyrRun").textContent = t(lyrJob ? "lyr.stop" : has ? "lyr.rerun" : "lyr.run");
+        $("lyrRun").disabled = demo;
+        $("lyrPaste").disabled = demo || !!lyrJob;
+        $("lyrShow").setAttribute("aria-pressed", String(store.lyrics));
+        $("lyrShow").disabled = !has;
+        if (!has && lyrEditing) lyrEditing = false;
+        $("lyrEdit").setAttribute("aria-pressed", String(lyrEditing));
+        $("lyrEdit").disabled = !has || !store.lyrics;
+        $("lyrUndo").disabled = !lyrUndo.length || !has;
+        if (demo && !lyrJob) setLyrState(song ? t("lyr.demo") : "");
+        const on = laneOn();
+        roll.parentNode.classList.toggle("lyr", on);
+        $("kara").hidden = !on;
+        if (!on) karaKey = "";
+        draw();
+      }
+      async function loadLyrics(s) {
+        if (lyrJob) { lyrJob.terminate(); lyrJob = null; }
+        lyrics = null;
+        lyrUndo = [];
+        lyrEditing = false;
+        setLyrState("");
+        renderLyr();
+        if (!s || s.demo) return;
+        let rec = null;
+        try { rec = await dbGet("lyrics", s.hash); } catch (e) {}
+        if (!rec || rec.v !== LYRICS_V || !Array.isArray(rec.words)) return;
+        try { await lyricsMod(); } catch (e) { return; }
+        if (song !== s) return;
+        lyrics = { words: rec.words, asr: rec.asr || null, text: rec.text || "", source: rec.source || "asr", model: rec.model || "", lang: rec.lang || "auto", edited: !!rec.edited };
+        renderLyr();
+      }
+      async function saveLyrics(hash, rec) {
+        try { await dbPut([["lyrics", Object.assign({ hash: hash, v: LYRICS_V }, rec)]]); } catch (e) { console.warn("The lyrics were not saved", e); }
+      }
+      function pushUndo() {
+        if (!lyrics) return;
+        lyrUndo.push(JSON.stringify({ words: lyrics.words, text: lyrics.text, source: lyrics.source }));
+        if (lyrUndo.length > UNDO_MAX) lyrUndo.shift();
+      }
+      function lyrChanged() {
+        lyrics.edited = true;
+        karaKey = "";
+        if (song && !song.demo) saveLyrics(song.hash, lyrics);
+        renderLyr();
+      }
+      function undoLyrics() {
+        if (!lyrics || !lyrUndo.length) return;
+        const o = JSON.parse(lyrUndo.pop());
+        lyrics.words = o.words; lyrics.text = o.text; lyrics.source = o.source;
+        lyrChanged();
+      }
+
+      // Models on this site, and the one to use: Large v3 Turbo with WebGPU (16-bit) on a computer, Small without
+      // WebGPU, Base on a phone; a model picked in the settings when it can run here
+      async function whisperModels() {
+        if (lyrModels) return lyrModels;
+        const res = await fetch(new URL(WHISPER_DIR + "manifest.json", document.baseURI).href, { cache: "no-cache" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const m = await res.json();
+        lyrModels = (m && m.models) || {};
+        return lyrModels;
+      }
+      function gpuInfo() {
+        if (!gpuP) gpuP = (async function () {
+          if (!HAS_GPU) return null;
+          try { const a = await navigator.gpu.requestAdapter(); return a ? { f16: a.features.has("shader-f16") } : null; } catch (e) { return null; }
+        })();
+        return gpuP;
+      }
+      function canRun(m, gpu) {
+        if (!m) return false;
+        if (!m.gpu) return true;
+        const f16 = Object.keys(m.dtype || {}).some(function (k) { return /16/.test(m.dtype[k]); });
+        return !!gpu && (!f16 || gpu.f16);
+      }
+      function autoModel(models, gpu) {
+        const order = LOW_MEM ? ["base", "small"] : ["turbo", "small", "base"];
+        return order.find(function (id) { return canRun(models[id], gpu); }) || null;
+      }
+      const mbOf = function (bytes) { return Math.max(1, Math.round(bytes / 1048576)); };
+      async function renderLyrModels() {
+        const sel = $("lyrModel");
+        let models = {}, gpu = null;
+        try { models = await whisperModels(); } catch (e) {}
+        gpu = await gpuInfo();
+        sel.textContent = "";
+        const auto = autoModel(models, gpu);
+        const add = function (value, text, ok) { const o = document.createElement("option"); o.value = value; o.textContent = text; o.disabled = !ok; sel.appendChild(o); };
+        add("auto", auto ? t("lyr.m.auto", { name: t("lyr.name." + auto) }) : t("lyr.m.none"), !!auto);
+        LYR_MODELS.forEach(function (id) { if (models[id]) add(id, t("lyr.m." + id, { mb: mbOf(models[id].bytes) }), canRun(models[id], gpu)); });
+        sel.value = models[store.lyrModel] && canRun(models[store.lyrModel], gpu) ? store.lyrModel : "auto";
+        $("lyrLang").value = store.lyrLang;
+        $("lyrModelNote").textContent = !auto ? t("lyr.err.nomodel") : LOW_MEM ? t("lyr.note.mobile") : t(canRun(models.turbo, gpu) ? "lyr.note.gpu" : "lyr.note.noGpu");
+      }
+      document.querySelector(".lyropts").addEventListener("toggle", function () { if (this.open) renderLyrModels(); });
+      $("lyrModel").addEventListener("change", function () { store.lyrModel = this.value; saveState(); });
+      $("lyrLang").addEventListener("change", function () { store.lyrLang = this.value; saveState(); });
+
+      // Bytes of the model not in the cache yet
+      async function whisperMissing(m) {
+        let cache = null;
+        try { cache = await caches.open(WHISPER_CACHE); } catch (e) { return m.bytes; }
+        let miss = 0;
+        for (const name of Object.keys(m.files)) {
+          const url = new URL(WHISPER_DIR + m.repo + "/" + name, document.baseURI).href;
+          let hit = null;
+          try { hit = await cache.match(url); } catch (e) {}
+          if (!hit) miss += m.files[name].bytes;
+        }
+        return miss;
+      }
+      // Tests only (scripts/test/e2e.mjs): recognized words given instead of running Whisper
+      function testChunks() { try { const j = localStorage.getItem("karaoketrainer-test-asr"); return j ? JSON.parse(j) : null; } catch (e) { return null; } }
+
+      // Words from what Whisper heard (and the pasted lyrics, if any), snapped to the melody
+      function buildWords(L, s, asr, text) {
+        const words = text ? L.alignLyrics(text, asr || [], L.voicedSpan(s.line)) : L.wordsFromAsr(asr || []);
+        return L.snapToPitch(words, s.line);
+      }
+      async function fitWithout(s, text) {
+        const L = await lyricsMod();
+        const rec = { words: buildWords(L, s, [], text), asr: null, text: text, source: "paste", model: "", lang: store.lyrLang, edited: false };
+        await saveLyrics(s.hash, rec);
+        if (song !== s) return;
+        if (lyrics) pushUndo();
+        lyrics = rec;
+        setLyrState(t("lyr.st.spread"));
+        renderLyr();
+      }
+      async function runLyrics(text) {
+        if (lyrJob || !song || song.demo) return;
+        if (busy) { toast(t("lyr.err.busy")); return; }
+        const s = song;
+        setLyrState(t("lyr.st.prep"));
+        const fake = testChunks();
+        let models = null, id = null, notice = "";
+        if (!fake) {
+          try { models = await whisperModels(); } catch (e) { models = null; }
+          if (!models || !LYR_MODELS.some(function (k) { return models[k]; })) {
+            track("lyrics", { result: "nomodel" });
+            if (text) { await fitWithout(s, text); return; }
+            setLyrState(t("lyr.err.nomodel"));
+            return;
+          }
+          const gpu = await gpuInfo();
+          id = store.lyrModel !== "auto" && canRun(models[store.lyrModel], gpu) ? store.lyrModel : autoModel(models, gpu);
+          if (store.lyrModel !== "auto" && id !== store.lyrModel && models[store.lyrModel]) notice = t("lyr.noGpu", { want: t("lyr.name." + store.lyrModel), name: t("lyr.name." + id) });
+          if (!id) { setLyrState(t("lyr.err.nomodel")); if (text) await fitWithout(s, text); return; }
+          const miss = await whisperMissing(models[id]);
+          if (miss) {
+            if (navigator.onLine === false) { setLyrState(t("lyr.err.offline")); track("lyrics", { result: "offline", mode: id }); return; }
+            $("lyrDlgBody").textContent = t("lyr.dlg.body", { name: t("lyr.name." + id) }) + (isMobile() ? " " + t("lyr.dlg.mobile") : "") + (notice ? " " + notice : "");
+            $("lyrDlgSize").textContent = t("lyr.dlg.size", { mb: mbOf(miss) + LIB_MB });
+            if (!(await askDlg($("lyrDlg"), "lyrDlgOk", "lyrDlgCancel"))) {
+              track("lyrics", { result: "later", mode: id });
+              if (text) await fitWithout(s, text); else setLyrState("");
+              return;
+            }
+          }
+          if (song !== s) return;
+        }
+        startLyrJob(s, id, models, text, fake, notice, false);
+      }
+      function startLyrJob(s, id, models, text, fake, notice, retried) {
+        const m = fake ? { gpu: false, bytes: 0 } : models[id];
+        const device = m.gpu ? "webgpu" : "wasm";
+        const w = new Worker("whisper.js", { type: "module" });
+        const t0 = Date.now();
+        lyrJob = w;
+        setLyrState(notice || t("lyr.st.prep"));
+        renderLyr();
+        const done = function (result, extra) { track("lyrics", Object.assign({ result: result, mode: id || "test", backend: device, seconds: Math.round((Date.now() - t0) / 1000), minutes: minutesOf(s.duration || 0) }, extra || {})); };
+        let downloaded = false;
+        w.onmessage = async function (e) {
+          const msg = e.data;
+          if (lyrJob !== w) return;
+          if (msg.type === "progress") {
+            if (msg.stage === "download" && msg.total) {
+              downloaded = true;
+              setLyrState(t("lyr.st.download", { pct: Math.floor((msg.loaded / msg.total) * 100), got: Math.round(msg.loaded / 1048576), mb: mbOf(msg.total) }));
+            } else if (msg.stage === "lib" || msg.stage === "init") setLyrState(t("lyr.st." + msg.stage));
+            else if (msg.stage === "transcribe") setLyrState(t("lyr.st.run", { pct: msg.total ? Math.floor((msg.done / msg.total) * 100) : 0 }));
+            return;
+          }
+          w.terminate();
+          lyrJob = null;
+          if (msg.type === "done") {
+            const L = await lyricsMod();
+            const asr = L.cleanChunks(msg.chunks, s.line, s.stems[0][0].length / SR);
+            const rec = { words: buildWords(L, s, asr, text), asr: asr, text: text || "", source: text ? "paste" : "asr", model: id || "test", lang: store.lyrLang, edited: false };
+            await saveLyrics(s.hash, rec);
+            done(rec.words.length ? "ok" : "none", { model_cached: downloaded ? "no" : "yes" });
+            if (song !== s) return;
+            if (lyrics) pushUndo();
+            lyrics = rec;
+            setLyrState(!rec.words.length ? t("lyr.st.none") : (text ? t("lyr.st.fitted", { n: rec.words.length }) : t("lyr.st.done", { n: rec.words.length })) + (msg.words === false ? " " + t("lyr.st.wordsOnly") : ""));
+            renderLyr();
+            return;
+          }
+          // An error: WebGPU that fails is tried once more on the CPU with the model for no WebGPU
+          const code = msg.code || "run";
+          console.warn("Lyrics recognition failed", msg);
+          if (!fake && m.gpu && !retried && code !== "nomodel" && code !== "offline" && code !== "download") {
+            const fb = ["small", "base"].find(function (k) { return models[k]; });
+            if (fb && song === s) { done("retry-" + code); startLyrJob(s, fb, models, text, null, t("lyr.st.retry", { name: t("lyr.name." + fb) }), true); return; }
+          }
+          done(code, { stage: msg.stage });
+          if (song !== s) return;
+          setLyrState(t("lyr.err." + (["nomodel", "offline", "download", "memory", "gpu"].indexOf(code) >= 0 ? code : "run")));
+          renderLyr();
+        };
+        w.onerror = function (e) {
+          if (e && e.preventDefault) e.preventDefault();
+          if (lyrJob !== w) return;
+          w.terminate();
+          lyrJob = null;
+          done("worker");
+          setLyrState(t("lyr.err.run"));
+          renderLyr();
+        };
+        const vocal = s.stems[0];
+        w.postMessage({ type: "run", left: vocal[0], right: vocal[1], line: s.line, duration: vocal[0].length / SR, model: { id: id }, device: device, language: store.lyrLang === "auto" ? null : store.lyrLang, fake: fake || undefined });
+      }
+      $("lyrRun").addEventListener("click", async function () {
+        if (lyrJob) {
+          lyrJob.terminate();
+          lyrJob = null;
+          setLyrState("");
+          track("lyrics", { result: "cancel" });
+          renderLyr();
+          return;
+        }
+        if (lyrics && lyrics.words.length) {
+          $("confirmTitle").textContent = t("lyr.rerun.title");
+          $("confirmBody").textContent = t("lyr.rerun.body");
+          $("confirmOk").textContent = t("lyr.rerun.ok");
+          const ok = await askDlg($("confirmDlg"), "confirmOk", "confirmCancel");
+          $("confirmOk").textContent = t("del");
+          if (!ok) return;
+        }
+        runLyrics(lyrics && lyrics.source === "paste" ? lyrics.text : "");
+      });
+      $("lyrPaste").addEventListener("click", async function () {
+        if (!song || song.demo || lyrJob) return;
+        const s = song;
+        $("pasteText").value = (lyrics && lyrics.text) || "";
+        if (!(await askDlg($("pasteDlg"), "pasteOk", "pasteCancel"))) return;
+        const text = $("pasteText").value.trim();
+        if (!text || song !== s) return;
+        track("lyrics", { result: "paste", mode: lyrics && lyrics.asr ? "fit" : "run" });
+        if (lyrics && lyrics.asr) {
+          const L = await lyricsMod();
+          pushUndo();
+          lyrics.words = buildWords(L, s, lyrics.asr, text);
+          lyrics.text = text;
+          lyrics.source = "paste";
+          lyrics.edited = false;
+          setLyrState(t("lyr.st.fitted", { n: lyrics.words.length }));
+          saveLyrics(s.hash, lyrics);
+          karaKey = "";
+          renderLyr();
+          return;
+        }
+        runLyrics(text);
+      });
+      $("lyrShow").addEventListener("click", function () { store.lyrics = !store.lyrics; if (!store.lyrics) lyrEditing = false; saveState(); renderLyr(); });
+      $("lyrEdit").addEventListener("click", function () {
+        lyrEditing = !lyrEditing;
+        setLyrState(lyrEditing ? t("lyr.editHint") : "");
+        renderLyr();
+      });
+      $("lyrUndo").addEventListener("click", undoLyrics);
+      document.addEventListener("keydown", function (e) {
+        if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || (e.key !== "z" && e.key !== "Z")) return;
+        const tag = e.target && e.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || document.querySelector("dialog[open]")) return;
+        if (!lyrEditing || !lyrUndo.length) return;
+        e.preventDefault();
+        undoLyrics();
+      });
+
+      // ---- The lane: drawn under the notes in draw() ----
+      const LATIN_END = /[\p{Script=Latin}\p{N}'’.,!?]$/u, LATIN_START = /^[\p{Script=Latin}\p{N}]/u;
+      function joinWords(words, from, to) {
+        let out = "";
+        for (let i = from; i <= to; i++) out += (i > from && LATIN_END.test(words[i - 1].t) && LATIN_START.test(words[i].t) ? " " : "") + words[i].t;
+        return out;
+      }
+      // The word being sung: the last one started, while it lasts or until the next one starts soon after
+      function currentWord(words, now) {
+        const i = lyMod.wordAt(words, now);
+        if (i < 0) return -1;
+        const w = words[i], next = words[i + 1];
+        return now < w.e || (next && !next.br && now < next.s && next.s - w.e < 0.4) ? i : -1;
+      }
+      function drawLane(c, g, xOf) {
+        const words = lyrics.words, w = g.w, y0 = g.ph, lh = g.lane;
+        const font = getComputedStyle(document.body).fontFamily;
+        c.fillStyle = lyrEditing ? "#fffbeb" : "#fafafa";
+        c.fillRect(KW, y0, w - KW, lh);
+        c.fillStyle = "#d4d4d4";
+        c.fillRect(0, y0, w, 1);
+        c.fillStyle = "#fff";
+        c.fillRect(0, y0 + 1, KW - 1, lh - 1);
+        c.fillStyle = "#737373";
+        c.font = "600 10px " + font;
+        c.textBaseline = "middle";
+        c.fillText(t("lyr.lane"), 3, y0 + lh / 2);
+        c.save();
+        c.beginPath(); c.rect(KW, y0 + 1, w - KW, lh - 1); c.clip();
+        const cur = currentWord(words, g.now);
+        const tEnd = g.t0 + g.span;
+        let i = Math.max(0, lyMod.wordAt(words, g.t0) - 1);
+        const ty = y0 + lh / 2 - 4, by = y0 + lh - 11;
+        for (; i < words.length && words[i].s <= tEnd; i++) {
+          const wd = words[i], next = words[i + 1];
+          if (wd.e < g.t0 && (!next || next.s < g.t0)) continue;
+          const x0 = xOf(wd.s), x1 = xOf(wd.e);
+          const room = (next ? Math.min(xOf(next.s), x1 + 400) : x1 + 400) - x0 - 3;
+          const on = i === cur, past = !on && wd.e <= g.now;
+          // The word's length as a bar, its text above
+          c.fillStyle = on ? "#000" : past ? "#a3a3a3" : "#d4d4d4";
+          c.fillRect(x0 + 0.5, by, Math.max(2, x1 - x0 - 1), 4);
+          if (wd.br) { c.fillStyle = "#a3a3a3"; c.fillRect(Math.round(x0), y0 + 5, 1, lh - 10); }
+          if (lyrEditing && x1 - x0 > 6) { c.fillStyle = "#525252"; c.fillRect(x0, by - 3, 2, 10); c.fillRect(x1 - 2, by - 3, 2, 10); }
+          if (room < 6) continue;
+          let size = 14, text = wd.t;
+          c.font = (on ? "700 " : "500 ") + size + "px " + font;
+          while (c.measureText(text).width > room && size > 9) { size--; c.font = (on ? "700 " : "500 ") + size + "px " + font; }
+          if (c.measureText(text).width > room) {
+            while (text.length > 1 && c.measureText(text + "…").width > room) text = text.slice(0, -1);
+            text += "…";
+            if (c.measureText(text).width > room) continue;
+          }
+          c.fillStyle = on ? "#000" : past ? "#737373" : "#404040";
+          c.fillText(text, x0 + 2, ty);
+        }
+        c.restore();
+      }
+      // The current line and the next one, in large type under the roll (rebuilt only when they change)
+      let karaKey = "";
+      function renderKara(now) {
+        if (!laneOn()) return;
+        const words = lyrics.words, lines = lyMod.linesOf(words);
+        const last = lyMod.wordAt(words, now);
+        let li = 0;
+        if (last >= 0) {
+          li = lines.findIndex(function (l) { return last >= l.from && last <= l.to; });
+          // Shown early: the next line once the current one has ended and the next starts within 1.5 s
+          if (li + 1 < lines.length && now > words[lines[li].to].e && words[lines[li + 1].from].s - now < 1.5) li++;
+        }
+        const cur = currentWord(words, now);
+        const key = li + ":" + cur + ":" + (last >= 0 ? last : -1) + ":" + words.length + ":" + lyrUndo.length;
+        if (key === karaKey) return;
+        karaKey = key;
+        const nowEl = $("karaNow");
+        nowEl.textContent = "";
+        const l = lines[li];
+        for (let i = l.from; i <= l.to; i++) {
+          if (i > l.from && LATIN_END.test(words[i - 1].t) && LATIN_START.test(words[i].t)) nowEl.appendChild(document.createTextNode(" "));
+          const sp = el("span", i === cur ? "on" : i <= last ? "done" : "", words[i].t);
+          nowEl.appendChild(sp);
+        }
+        $("karaNext").textContent = li + 1 < lines.length ? joinWords(words, lines[li + 1].from, lines[li + 1].to) : "";
+      }
+
+      // ---- Fixing in the lane (only while “Fix” is on): tap a word to edit it, drag an edge to move it ----
+      let laneDrag = null; // { id, i, edge: "s" | "e" | null, x, moved, linked, snap }
+      function laneHit(e) {
+        if (!lyrEditing || !laneOn()) return null;
+        const r = roll.getBoundingClientRect();
+        const x = e.clientX - r.left - roll.clientLeft, y = e.clientY - r.top - roll.clientTop;
+        const g = geom();
+        if (y < g.ph || x < KW) return null;
+        const xOf = function (sec) { return KW + (sec - g.t0) * g.pxs; };
+        const tol = e.pointerType === "mouse" ? 6 : 12;
+        const words = lyrics.words;
+        let best = null;
+        let i = Math.max(0, lyMod.wordAt(words, g.t0) - 1);
+        for (; i < words.length && words[i].s <= g.t0 + g.span; i++) {
+          const x0 = xOf(words[i].s), x1 = xOf(words[i].e);
+          // Narrow words: the edges only from their outer side, so the word can still be tapped
+          const ds = Math.abs(x - x0), de = Math.abs(x - x1);
+          if (ds <= tol && (!best || ds < best.d) && (x1 - x0 > 2 * tol || x <= x0 + 2)) best = { i: i, edge: "s", d: ds };
+          if (de <= tol && (!best || de < best.d) && (x1 - x0 > 2 * tol || x >= x1 - 2)) best = { i: i, edge: "e", d: de };
+          if (!best && x >= x0 && x <= x1) best = { i: i, edge: null, d: tol + 1 };
+        }
+        return best;
+      }
+      function laneDown(e) {
+        const hit = laneHit(e);
+        if (!hit) return false;
+        const w = lyrics.words[hit.i], prev = lyrics.words[hit.i - 1], next = lyrics.words[hit.i + 1];
+        laneDrag = { id: e.pointerId, i: hit.i, edge: hit.edge, x: e.clientX, moved: false, snap: JSON.stringify({ words: lyrics.words, text: lyrics.text, source: lyrics.source }),
+          linked: hit.edge === "s" ? !!prev && Math.abs(prev.e - w.s) < 0.02 : hit.edge === "e" ? !!next && Math.abs(next.s - w.e) < 0.02 : false };
+        try { roll.setPointerCapture(e.pointerId); } catch (err) {}
+        dragged = true;
+        e.preventDefault();
+        return true;
+      }
+      function laneMove(e) {
+        if (!laneDrag) {
+          // Mouse over the lane while fixing: show what a press would do
+          if (e.pointerType === "mouse" && !e.buttons && lyrEditing) {
+            const hit = laneHit(e);
+            roll.style.cursor = hit ? (hit.edge ? "ew-resize" : "pointer") : "";
+          }
+          return false;
+        }
+        if (e.pointerId !== laneDrag.id) return true;
+        if (!laneDrag.moved && Math.abs(e.clientX - laneDrag.x) < 4) return true;
+        laneDrag.moved = true;
+        if (!laneDrag.edge) return true;
+        const g = geom();
+        const r = roll.getBoundingClientRect();
+        const tm = g.t0 + (e.clientX - r.left - roll.clientLeft - KW) / g.pxs;
+        const words = lyrics.words, i = laneDrag.i, w = words[i], prev = words[i - 1], next = words[i + 1];
+        const MIN = lyMod.MIN_WORD;
+        if (laneDrag.edge === "s") {
+          const lo = prev ? (laneDrag.linked ? prev.s + MIN : prev.e) : 0, hi = w.e - MIN;
+          w.s = Math.max(lo, Math.min(hi, tm));
+          if (laneDrag.linked) prev.e = w.s;
+        } else {
+          const lo = w.s + MIN, hi = next ? (laneDrag.linked ? next.e - MIN : next.s) : length / SR;
+          w.e = Math.max(lo, Math.min(hi, tm));
+          if (laneDrag.linked) next.s = w.e;
+        }
+        karaKey = "";
+        draw();
+        return true;
+      }
+      function laneUp(e) {
+        if (!laneDrag || e.pointerId !== laneDrag.id) return false;
+        const d = laneDrag;
+        laneDrag = null;
+        setTimeout(function () { dragged = false; }, 0);
+        if (e.type === "pointercancel") {
+          if (d.moved && d.edge) { const o = JSON.parse(d.snap); lyrics.words = o.words; draw(); }
+          return true;
+        }
+        if (d.moved && d.edge) {
+          lyrUndo.push(d.snap);
+          if (lyrUndo.length > UNDO_MAX) lyrUndo.shift();
+          lyrChanged();
+        } else if (!d.moved) openWordDlg(d.i);
+        return true;
+      }
+      function laneClick(e) {
+        if (!lyrEditing || !laneOn()) return false;
+        const r = roll.getBoundingClientRect();
+        return e.clientY - r.top - roll.clientTop >= geom().ph;
+      }
+      async function openWordDlg(i) {
+        const w = lyrics.words[i];
+        if (!w) return;
+        $("wordText").value = w.t;
+        $("wordBr").checked = !!w.br;
+        $("wordBr").disabled = i === 0;
+        const words = lyrics.words;
+        if (!(await askDlg($("wordDlg"), "wordOk", "wordCancel"))) return;
+        if (!lyrics || lyrics.words !== words) return;
+        const text = $("wordText").value.trim(), br = i === 0 || $("wordBr").checked;
+        if (text === w.t && br === !!w.br) return;
+        pushUndo();
+        const copy = lyrics.words.map(function (x) { return Object.assign({}, x); });
+        if (!text) {
+          // Deleted: a new line that started here starts at the next word
+          if (copy[i].br && copy[i + 1]) copy[i + 1].br = true;
+          copy.splice(i, 1);
+        } else {
+          copy[i].t = text;
+          copy[i].br = br;
+        }
+        lyrics.words = copy;
+        lyrChanged();
+      }
+      // Enter in the word dialog saves
+      $("wordText").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); $("wordOk").click(); } });
+
       // ---------- The roll: the melody and your line ----------
       const roll = $("roll");
       let rafOn = false;
@@ -2988,7 +3708,9 @@
           if (at >= followX - 2 && at <= followX + pxs * 0.5) follow = true;
         }
         const t0 = ghost || follow ? now - (followX - KW) / pxs : rollT0;
-        return { w: w, h: h, ghost: ghost, sh: sh, lo: lo, hi: hi, span: span, now: now, pxs: pxs, t0: t0, rowH: h / (hi - lo + 1) };
+        // The lyrics lane takes the bottom LANE_H px; the notes use the rest (ph)
+        const lane = !ghost && laneOn() ? LANE_H : 0, ph = h - lane;
+        return { w: w, h: h, ph: ph, lane: lane, ghost: ghost, sh: sh, lo: lo, hi: hi, span: span, now: now, pxs: pxs, t0: t0, rowH: ph / (hi - lo + 1) };
       }
       function unfollow(g) {
         if (follow) { rollT0 = g.t0; follow = false; }
@@ -3031,8 +3753,8 @@
         c.clearRect(0, 0, w, h);
         const ghost = g.ghost;
         const line = ghost ? GHOST.line : song.line;
-        const sh = g.sh, lo = g.lo, hi = g.hi, span = g.span, now = g.now, pxs = g.pxs, t0 = g.t0, rowH = g.rowH;
-        const yOf = function (m) { return h - (m - lo + 0.5) * rowH; };
+        const sh = g.sh, lo = g.lo, hi = g.hi, span = g.span, now = g.now, pxs = g.pxs, t0 = g.t0, rowH = g.rowH, ph = g.ph;
+        const yOf = function (m) { return ph - (m - lo + 0.5) * rowH; };
         const xOf = function (sec) { return KW + (sec - t0) * pxs; };
         // Rows: black keys shaded, C lines darker
         for (let m = lo; m <= hi; m++) {
@@ -3064,7 +3786,7 @@
             c.fillStyle = "#ececec";
             c.fillRect(Math.round(x), 0, 1, h);
             c.fillStyle = "#a3a3a3";
-            c.fillText(fmtTime(tt), x + 3, h - 2);
+            c.fillText(fmtTime(tt), x + 3, ph - 2);
           }
         }
         // Keyboard with note names
@@ -3161,11 +3883,13 @@
             c.fillText(t("roll.next", { n: Math.ceil(wait) }), x, 8);
           }
         }
+        c.restore();
+        if (g.lane) drawLane(c, g, xOf);
         // Now
         c.fillStyle = "#000";
         const nx = xOf(now);
         if (nx >= KW && nx <= w) c.fillRect(nx - 0.75, 0, 1.5, h);
-        c.restore();
+        renderKara(now);
       }
       // ---------- Roll gestures ----------
       // Tap / click: jump there. Wheel (PC): two-finger scroll on a trackpad moves the time (sideways) and the
@@ -3174,7 +3898,7 @@
       // scrolls the page instead). Two fingers: pinch (time) and move (time and pitch).
       let dragged = false;
       roll.addEventListener("click", function (e) {
-        if (!song || dragged) return;
+        if (!song || dragged || laneClick(e)) return;
         const r = roll.getBoundingClientRect();
         const x = e.clientX - r.left;
         if (x < KW) return;
@@ -3202,6 +3926,7 @@
       function pts() { return Array.from(touches.values()); }
       roll.addEventListener("pointerdown", function (e) {
         if (!song || (e.pointerType === "mouse" && e.button !== 0)) return;
+        if (laneDown(e)) return;
         touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
         dragged = false;
         const p = pts();
@@ -3212,6 +3937,7 @@
         }
       });
       roll.addEventListener("pointermove", function (e) {
+        if (laneMove(e)) return;
         if (!gesture || !touches.has(e.pointerId)) return;
         touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
         const g = geom();
@@ -3244,6 +3970,7 @@
         }
       });
       function endPointer(e) {
+        if (laneUp(e)) return;
         touches.delete(e.pointerId);
         if (!touches.size) {
           gesture = null;
@@ -3606,6 +4333,7 @@
 
       // ---------- Start ----------
       applyI18n();
+      renderLyr();
       renderVols();
       renderSettings();
       renderRangeBox();

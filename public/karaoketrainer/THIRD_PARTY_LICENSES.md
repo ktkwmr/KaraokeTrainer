@@ -262,6 +262,46 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
+### Whisper (speech recognition, for the lyrics)
+- Model: Whisper large-v3-turbo, small and base, by OpenAI
+- License: MIT. The Whisper repository states: "Whisper's code and model weights
+  are released under the MIT License." The model cards of the checkpoints
+  (openai/whisper-large-v3-turbo, openai/whisper-small, openai/whisper-base on
+  Hugging Face) name the MIT license too.
+- Copyright: Copyright (c) 2022 OpenAI
+- Source: https://github.com/openai/whisper
+- Model files: the ONNX conversions for Transformers.js by the onnx-community on
+  Hugging Face (onnx-community/whisper-large-v3-turbo_timestamped,
+  onnx-community/whisper-small_timestamped, onnx-community/whisper-base_timestamped;
+  the "_timestamped" exports add the cross attentions used for word timestamps),
+  served by this site (models/whisper-v1/, scripts/fetch-whisper.mjs). The
+  revision and the quantization of each file are listed in its manifest.json.
+- Use: recognizing the lyrics in the separated vocal (only when you ask for it).
+
+MIT License
+
+Copyright (c) 2022 OpenAI
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------
+
 ### pitchy
 - Copied into: vendor/pitchy.js (npm package pitchy, unchanged except for the import path)
 - License: MIT
@@ -377,5 +417,12 @@ SOFTWARE.
 
     3. If you make modifications to LAME, you *must* release these
        these modifications back to the LAME project, under the LGPL.
+
+### @huggingface/transformers
+- Package: @huggingface/transformers
+- Purpose: State-of-the-art Machine Learning for the web. Run 🤗 Transformers directly in your browser, with no need for a server!
+- License: Apache-2.0 (full text in section 3)
+- Copyright: notice that is included in or attached to the work
+- Source: https://github.com/huggingface/transformers.js
 
 <!-- New libraries are added above this line by scripts/update-third-party-licenses.mjs -->

@@ -15,6 +15,7 @@ A free karaoke practice app in the browser: load a song file you have, AI separa
 - **The roll** zooms in time with a pinch (touch, trackpad, Ctrl + wheel) and scrolls in time and pitch (two-finger scroll; on touch, a one-finger drag); a thin line on every beat (quarter note, found in the accompaniment) and an intro countdown; songs without a steady beat get time lines instead. / **ロール** はピンチで時間方向に拡大・縮小、2本指のスクロールやドラッグで前後・上下へ。拍（4分音符、伴奏から検出）ごとの縦線と歌い出しまでの秒数（拍が見つからない曲は時間の目盛り）。
 - **Sing and see your pitch** over the bars: green / yellow / red by how far from the note (±70 / ±140 cents by default, three settings; up to 0.1 s early or late is judged against that note); a note's bar fills in green when the median of your pitch over it is in the green range (so vibrato does not count against you); the percentage on the results is the share of the melody, by length, whose notes turned green. The delay correction is also on the results, and the take's line moves with it. Singing an octave lower or higher counts as on pitch; the octave is found automatically. / **歌うと音程を重ねて表示**（音ごとに音程の中央値で判定し、合っているとバーが緑に。ビブラートは外れにならない。答え合わせの遅延の補正で線のずれを合わせられる）。オクターブ違いは正解。
 - **Results**: on-pitch share, sung share, average high/low, the phrases that went off (tap to sing it again), listen again with a “My voice” slider next to Vocal and Accompaniment (the vocal starts muted after a take), the last take kept and opened with the song, “Delete the recording” next to Sing, “Save (MP3)”: the whole song as you hear it, your voice muted or not (192 kbps, lamejs; a dialog and an ID3 comment say it is for personal use only). / **答え合わせ**：一致率、ズレた区間（タップで歌い直し）、自分の声つきで聴き直し、録音を削除、保存（MP3）。
+- **Lyrics (optional)**: “Recognize the lyrics (AI)” runs Whisper (Transformers.js) on the separated vocal in the browser and shows the words in a lane under the notes, timed to the singing (word starts snap to the note starts), with the current / next line in large type. “Paste the lyrics” fits the correct lyrics to the recognized timing (character alignment). Fix a word's text (tap) or timing (drag its edge), with undo. Kept per song on the device only: no export or sharing. / **歌詞（任意）**：分離したボーカルをブラウザ内の Whisper で認識し、音のバーの下に歌に合わせて表示（語の頭は音の始まりに吸着）。正しい歌詞を貼り付けると認識のタイミングに合わせて並べる。語の修正（タップ）・タイミングの調整（端のドラッグ）・元に戻す。端末内だけに保存し、書き出し・共有はなし。
 - **My vocal range (optional)**: measure the lowest / highest note (and falsetto), then each song suggests a key. / **マイ音域（任意）** と曲ごとのおすすめキー。
 - **Delay correction** on the results (measured with beeps, or by hand; the take's line moves with it). Settings: microphone options, judging strictness. / 答え合わせに遅延補正（測定か手動。録音の線も一緒に動く）。設定はマイクと判定の厳しさ。
 - Songs are kept in IndexedDB (key: SHA-256 of the file), so they open at once and offline. PWA. English / Japanese. / 曲は IndexedDB に保存（次回はすぐに・オフラインでも）。PWA。日英。
@@ -23,15 +24,16 @@ A free karaoke practice app in the browser: load a song file you have, AI separa
 
 - `separator.js` (worker): ONNX Runtime Web (WebGPU or WebAssembly) runs `vocals.onnx` and `accompaniment.onnx` (Spleeter 2stems converted to ONNX by sherpa-onnx). `dsp.js` does the STFT / masks / inverse STFT around the model as sherpa-onnx does (44.1 kHz, FFT 4096, hop 1024, input `[2, splits, 512, 1536]`: up to 16 kHz, as Spleeter's own `2stems-16kHz` configuration with the same weights; `fetch-model.mjs` frees the frequency axis declared as 1024 in the ONNX files), one 11.9 s split at a time. Then `pitch.js` finds the melody (pitchy, McLeod Pitch Method), and `beats.js` the beats of the accompaniment (copied from Loop Trainer, same author: spectral flux → tempo by autocorrelation → beats by dynamic programming).
 - `mixer.js` (AudioWorklet): plays the tracks and receives the microphone in the same node, tagging each microphone block with the song position, so only the device latency (calibration) is left to correct.
+- `whisper.js` (worker, only when asked): Transformers.js runs Whisper (large-v3-turbo with WebGPU, small or base on the CPU; served by this site from `models/whisper-v1/`, fetched by `scripts/fetch-whisper.mjs`) on the vocal at 16 kHz, only over the parts where the melody line has singing (≤ 28 s at a time), with word timestamps. `lyrics.js` (pure functions, tested by `scripts/test/lyrics-test.mjs`): drops words where nobody sings, aligns pasted lyrics to the recognized characters (normalized: kana / width / case / symbols; edit-distance alignment, gaps filled from the neighbours), and snaps word starts to the nearest note start within ±150 ms (`SNAP_TOL`).
 - `keyshift.js` (worker): phase vocoder key and tempo change, from Band Stem Mixer (same author; the tempo is added here). The page keeps every position in the song's own time; `mixer.js` reads the stretched tracks at position / tempo.
 
 ## Privacy / プライバシー
 
-Your song and your voice are processed only in your browser and never uploaded. The microphone is used only while singing or measuring. The browser downloads the AI model from this site and ONNX Runtime Web from jsDelivr (and the lamejs MP3 encoder when you save your singing with the song). Saved in the browser: the model, the songs you loaded, recordings you chose to keep, your range, and settings. Cloudflare Web Analytics (no cookies) counts page views. No ads, no accounts.
+Your song and your voice are processed only in your browser and never uploaded. The microphone is used only while singing or measuring. The browser downloads the AI model from this site and ONNX Runtime Web from jsDelivr (the lyrics model, Whisper, from this site and Transformers.js from jsDelivr when you use “Recognize the lyrics”; the lamejs MP3 encoder when you save your singing with the song). Saved in the browser: the models, the songs you loaded, their lyrics if you recognized or pasted them (never sent or shared), recordings you chose to keep, your range, and settings. Cloudflare Web Analytics (no cookies) counts page views. No ads, no accounts.
 
 Only if you choose “Accept all” in the cookie banner, Google Analytics (through Cloudflare Zaraz, sent from Cloudflare's servers with a shortened IP address) records how the app is used: pages viewed and for how long, buttons tapped and settings changed, playing time, the kind and length of the songs opened and how the separation went, and the results shown after you sing. File names, the music itself, and your voice are never sent. Change your choice from “Cookie settings” at the bottom of the page. See [docs/analytics.md](docs/analytics.md).
 
-曲と声はブラウザの中だけで処理し、アップロードしません。マイクは歌うとき・測るときだけ使います。ブラウザは AI モデルをこのサイトから、ONNX Runtime Web を jsDelivr から（歌を曲と一緒に MP3 で保存するときは lamejs も）ダウンロードします。ブラウザに保存するのは、モデル・読み込んだ曲・残した録音・音域・設定です。アクセス数は Cloudflare Web Analytics（Cookie なし）で数えます。広告・アカウントなし。
+曲と声はブラウザの中だけで処理し、アップロードしません。マイクは歌うとき・測るときだけ使います。ブラウザは AI モデルをこのサイトから、ONNX Runtime Web を jsDelivr から（「歌詞を認識」を使うときは歌詞のモデル Whisper をこのサイトから・Transformers.js を jsDelivr から、歌を曲と一緒に MP3 で保存するときは lamejs も）ダウンロードします。ブラウザに保存するのは、モデル・読み込んだ曲・認識または貼り付けた歌詞（送信・共有はしない）・残した録音・音域・設定です。アクセス数は Cloudflare Web Analytics（Cookie なし）で数えます。広告・アカウントなし。
 
 Cookie のバナーで「すべて同意」を選んだ場合に限り、Google アナリティクス（Cloudflare Zaraz 経由。Cloudflare のサーバーから IP アドレスの末尾を削って送信）でアプリの使われ方（見たページと時間、押したボタンと変えた設定、再生した時間、開いた曲の種類と長さ・分離の結果、歌ったあとの答え合わせの結果）を記録します。ファイル名・曲そのもの・あなたの声は送りません。選択はページ下の「Cookie の設定」から変えられます。
 
@@ -44,15 +46,17 @@ public/
   _headers  404.html
   karaoketrainer/
     index.html            # the app (HTML/CSS/JS, English and Japanese text in I18N) / アプリ本体
-    separator.js dsp.js pitch.js beats.js mixer.js keyshift.js  # workers and the AudioWorklet
+    separator.js dsp.js pitch.js beats.js mixer.js keyshift.js whisper.js  # workers and the AudioWorklet
+    lyrics.js                                          # lyrics: alignment and snapping to the notes (pure functions)
     vendor/pitchy.js vendor/fft.js                     # pitch detection (MIT, copied from npm)
     sw.js manifest.json icons/ og-image.png THIRD_PARTY_LICENSES.md
     models/spleeter-2stems-v2/   # fetched in the build (scripts/fetch-model.mjs), not in Git
+    models/whisper-v1/           # the lyrics models, fetched in the build (scripts/fetch-whisper.mjs), not in Git
     ja/index.html                # generated / 生成
     guide/ faq/ about/ privacy/ ja/… sitemap.xml   # generated / 生成
     images/guide/                # screenshots (scripts/render-guide-images.mjs)
 scripts/
-  fetch-model.mjs build-ja.mjs build-pages.mjs pages/ update-third-party-licenses.mjs
+  fetch-model.mjs fetch-whisper.mjs build-ja.mjs build-pages.mjs pages/ update-third-party-licenses.mjs
   render-icons.mjs render-og-image.mjs og-image.html render-guide-images.mjs build-preview.mjs
   test/   # fake model, test audio, local server, end-to-end test
 ```
@@ -94,6 +98,14 @@ npm i --no-save onnxruntime-web@1.30.0 playwright && node scripts/test/e2e.mjs h
 
 Afterwards run `node scripts/fetch-model.mjs --force` to put the real model back. / 終わったら本物のモデルに戻す。
 
+The E2E test checks the lyrics with recognized words given to the worker (`localStorage` `karaoketrainer-test-asr`), not with Whisper itself. The alignment and snapping have their own test / 歌詞の整列と吸着のテスト:
+
+```bash
+node scripts/test/lyrics-test.mjs
+```
+
+The Whisper models (`scripts/fetch-whisper.mjs`, about 1.8 GB for all three; in the build too) are fetched from Hugging Face. To fetch fewer: `node scripts/fetch-whisper.mjs --only base` (or the environment variable `WHISPER_MODELS=base,small`). A model that cannot be fetched is left out with a warning; the app then offers only the others (none: lyrics can still be pasted). / Whisper のモデルは Hugging Face から取得（3 つで約 1.8 GB）。取得できなかったモデルは警告だけで外れる。
+
 ## Deploy / デプロイ
 
 Cloudflare Workers static assets (Workers Builds): a push to `main` deploys. The Worker only has the route `ktkwmr.com/karaoketrainer*`; the domain root is `ktkwmr/ktkwmr.com`.
@@ -105,4 +117,4 @@ Do not edit by hand / 手で編集しないもの: `public/karaoketrainer/ja/ind
 
 ## License / ライセンス
 
-MIT © 2026 ktkwmr. Third-party software and the AI model (Spleeter, MIT; sherpa-onnx, Apache-2.0; ONNX Runtime Web, MIT; pitchy, MIT; fft.js, MIT): see `public/karaoketrainer/THIRD_PARTY_LICENSES.md`.
+MIT © 2026 ktkwmr. Third-party software and the AI models (Spleeter, MIT; sherpa-onnx, Apache-2.0; ONNX Runtime Web, MIT; Whisper, MIT; Transformers.js, Apache-2.0; pitchy, MIT; fft.js, MIT): see `public/karaoketrainer/THIRD_PARTY_LICENSES.md`.

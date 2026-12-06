@@ -9,7 +9,7 @@
 - `index.html`・記事のページ（`scripts/pages/layout.mjs`）・`public/404.html` の `<head>` で `/cdn-cgi/zaraz/i.js`（Zaraz）と `/karaoketrainer/usage-events.js` を読む。
   Zaraz の「Auto-inject script」は切ってあるので、Zaraz が動くのはこのタグを書いたページだけ。
 - `usage-events.js`（ベースラインの `templates/public/__slug__/usage-events.js` のコピー。違うのは `PREFIX` だけ）: すべてのボタン・リンクのタップ（`kt_tap`）、設定の変更（`kt_change`）、ページが見えていた時間（`kt_engaged`）を送る。`window.usage.track(name, params)`（→ `kt_<name>`）と `window.usage.playing(on)`（音が鳴っている時間）をアプリに渡す。フッターの「Cookie の設定」（`.cookie-settings`）で `zaraz.showConsentModal()` を開く。
-- アプリの主な機能のイベントは `index.html` の `chooseFile()`・`openSaved()`・`runSeparation()`・`attempt()`・`finishTake()`→`showResults()`・MP3 の保存（`track()` → `window.usage.track`）。
+- アプリの主な機能のイベントは `index.html` の `chooseFile()`・`openSaved()`・`runSeparation()`・`attempt()`・`finishTake()`→`showResults()`・MP3 の保存・歌詞（`runLyrics()`・`startLyrJob()`・貼り付け）（`track()` → `window.usage.track`）。
 - Zaraz がないとき（`wrangler dev`、workers.dev のプレビュー、ブラウザがブロック）は何も送らない。`i.js` が 404 になるだけで、アプリは動く。
 - 同じオリジン（`/cdn-cgi/zaraz/…`）なので CSP・COEP は変えていない。Zaraz が GA4 に送るのは Cloudflare のサーバーからで、ブラウザは Google に直接つながない。
 - `sw.js` は `/cdn-cgi/` をキャッシュしない（Zaraz のスクリプトはリクエストごとに作られる）。
@@ -29,6 +29,7 @@
 | `kt_open` | `kind`（拡張子）, `result`（new / saved / too-big / too-long / read-error / decode-error）, `minutes`, `take`（保存した録音があるか yes / no） | 曲のファイルを選んだとき・保存した曲を開いたとき |
 | `kt_separate` | `result`（ok / cancel / later / offline / worker / エラーのコード）, `mode`, `backend`（webgpu / wasm<スレッド数>[-safe]）, `tries`, `model_cached`, `seconds`, `minutes`, `stage` | 分離が終わったとき（失敗・中止を含む） |
 | `kt_sing` | `match`（％。判定できないと -1）, `bias`（セント）, `weak_spots`, `seconds`（声が取れた秒数）, `semis`, `tempo`, `demo`, `strict` | 歌い終わって答え合わせが出たとき |
+| `kt_lyrics` | `result`（ok / none（何も認識されず）/ cancel / later（ダウンロードの確認でキャンセル）/ offline / nomodel / paste（貼り付け）/ retry-<コード>（WebGPU で失敗して CPU でやり直す）/ worker / エラーのコード）, `mode`（モデル: turbo / small / base。paste では fit（認識済みに合わせた）/ run（先に認識））, `backend`（webgpu / wasm）, `seconds`, `minutes`, `model_cached`, `stage` | 歌詞の認識が終わったとき（失敗・中止を含む）、歌詞を貼り付けたとき。**歌詞そのもの（認識・貼り付け・修正した文字）は送らない** |
 | `kt_mp3` | `result`（ok / cancel / error）, `voice`, `original`（yes / no）, `semis`, `tempo`, `minutes` | 答え合わせの「保存（MP3）」 |
 
 イベント名を足すときは `kt_` で始める（GA4 はドメインで 1 つなので、アプリで分けるため）。パラメーターの名前はほかのアプリと同じものを使い回す（GA4 のカスタム定義はディメンション・指標それぞれ 50 個まで）。

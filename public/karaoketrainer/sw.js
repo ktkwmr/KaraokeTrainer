@@ -3,10 +3,11 @@
 const PREFIX = "karaoketrainer-";
 const CACHE = PREFIX + "cache";
 const CORE = ["./", "index.html", "ja/", "manifest.json", "THIRD_PARTY_LICENSES.md", "icons/icon.svg",
-  "separator.js", "dsp.js", "pitch.js", "beats.js", "mixer.js", "keyshift.js", "encoder.js", "vendor/pitchy.js", "vendor/fft.js", "usage-events.js"];
-// The AI model is kept by separator.js in its own cache (karaoketrainer-model-v2), which activate below leaves
-// alone; its files (models/) are not cached here a second time (WEBAPP_BASELINE.md §2-20).
-const KEEP = ["karaoketrainer-model-v2"];
+  "separator.js", "dsp.js", "pitch.js", "beats.js", "lyrics.js", "whisper.js", "mixer.js", "keyshift.js", "encoder.js", "vendor/pitchy.js", "vendor/fft.js", "usage-events.js"];
+// The AI model is kept by separator.js in its own cache (karaoketrainer-model-v2), and the lyrics model (Whisper)
+// with its WebAssembly file by whisper.js (karaoketrainer-whisper-v1), which activate below leaves alone; their
+// files (models/) are not cached here a second time (WEBAPP_BASELINE.md §2-20).
+const KEEP = ["karaoketrainer-model-v2", "karaoketrainer-whisper-v1"];
 // Libraries loaded from a CDN with a pinned version (WEBAPP_BASELINE.md §3-10): the content of such a URL
 // never changes, so it is cached on first use and served from the cache, which makes it work offline.
 // Also add the host to connect-src in public/_headers. Leave empty when no CDN library is used.
@@ -19,6 +20,9 @@ const CDN = [
   ORT + "ort.webgpu.min.mjs", ORT + "ort-wasm-simd-threaded.asyncify.mjs", ORT + "ort-wasm-simd-threaded.asyncify.wasm",
   // lamejs: the MP3 encoder ("Save with the song", encoder.js; keep the version in sync with LAME_URL there)
   "https://cdn.jsdelivr.net/npm/@breezystack/lamejs@1.2.7/dist/lamejs.js",
+  // Transformers.js: the lyrics recognition (whisper.js; keep the version in sync with TF_URL there). Its own ONNX
+  // Runtime WebAssembly file is kept by Transformers.js in karaoketrainer-whisper-v1, so it is not listed here
+  "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js",
 ];
 
 // A worker script answered from the cache must carry COEP, or the cross-origin isolated page cannot start it
