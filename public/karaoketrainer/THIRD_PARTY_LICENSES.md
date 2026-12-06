@@ -263,18 +263,17 @@ SOFTWARE.
 ------------------------------------------------------------------------
 
 ### Whisper (speech recognition, for the lyrics)
-- Model: Whisper large-v3-turbo, small and base, by OpenAI
+- Model: Whisper large-v3-turbo and small, by OpenAI
 - License: MIT. The Whisper repository states: "Whisper's code and model weights
   are released under the MIT License." The model cards of the checkpoints
-  (openai/whisper-large-v3-turbo, openai/whisper-small, openai/whisper-base on
-  Hugging Face) name the MIT license too.
+  (openai/whisper-large-v3-turbo and openai/whisper-small on Hugging Face) name the MIT license too.
 - Copyright: Copyright (c) 2022 OpenAI
 - Source: https://github.com/openai/whisper
 - Model files: the ONNX conversions for Transformers.js by the onnx-community on
   Hugging Face (onnx-community/whisper-large-v3-turbo_timestamped,
-  onnx-community/whisper-small_timestamped, onnx-community/whisper-base_timestamped;
+  onnx-community/whisper-small_timestamped;
   the "_timestamped" exports add the cross attentions used for word timestamps),
-  served by this site (models/whisper-v1/, scripts/fetch-whisper.mjs). The
+  served by this site (models/whisper-v2/, scripts/fetch-whisper.mjs). The
   revision and the quantization of each file are listed in its manifest.json.
 - Use: recognizing the lyrics in the separated vocal (only when you ask for it).
 

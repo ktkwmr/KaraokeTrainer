@@ -101,6 +101,20 @@ export function cleanChunks(chunks, line, duration) {
     out.push({ t: text, s, e });
   }
   out.sort((a, b) => a.s - b.s);
+  return dropLoops(out);
+}
+
+// When Whisper loses its place it repeats a word many times, all at (nearly) the same time: drop runs of
+// LOOP_RUN or more words that start within 0.01 s of each other
+export const LOOP_RUN = 4;
+function dropLoops(words) {
+  const out = [];
+  for (let i = 0; i < words.length; ) {
+    let j = i + 1;
+    while (j < words.length && words[j].s - words[i].s <= 0.01) j++;
+    if (j - i < LOOP_RUN) for (let k = i; k < j; k++) out.push(words[k]);
+    i = j;
+  }
   return out;
 }
 

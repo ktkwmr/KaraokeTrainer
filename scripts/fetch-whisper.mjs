@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Puts the Whisper speech recognition models (for the lyrics, whisper.js) into
-// public/karaoketrainer/models/whisper-v1/, so this site serves them itself (no outside CDN).
+// public/karaoketrainer/models/whisper-v2/, so this site serves them itself (no outside CDN).
 //
 // Models: OpenAI Whisper (code and weights under the MIT License), converted to ONNX for Transformers.js by
 // the onnx-community on Hugging Face. The "_timestamped" exports also output the cross attentions that word
@@ -31,7 +31,7 @@ import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises"
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const OUT = fileURLToPath(new URL("../public/karaoketrainer/models/whisper-v1/", import.meta.url));
+const OUT = fileURLToPath(new URL("../public/karaoketrainer/models/whisper-v2/", import.meta.url));
 const HF = "https://huggingface.co/";
 const LIMIT = 25 * 1024 * 1024;
 const PART_BYTES = 20 * 1024 * 1024;
@@ -39,12 +39,15 @@ const PART_BYTES = 20 * 1024 * 1024;
 const SUFFIX = { fp32: "", fp16: "_fp16", q8: "_quantized", q4: "_q4", q4f16: "_q4f16" };
 // The models offered in the app, largest first. dtype: preferred dtypes of each part, the first one the repo has is
 // used. gpu: only offered with WebGPU (too slow on the CPU).
+// v2 (2026-12-06, the recognition was too poor): Large v3 Turbo with a 16-bit decoder instead of 4-bit on WebGPU,
+// Large v3 Turbo in 8 bits on the CPU (slow, but far more accurate than Small on sung Japanese), and Small for
+// phones; Base is gone.
 const MODELS = [
   { id: "turbo", repos: ["onnx-community/whisper-large-v3-turbo_timestamped"], gpu: true,
-    dtype: { encoder_model: ["fp16", "q4"], decoder_model_merged: ["q4", "q4f16", "fp16"] } },
+    dtype: { encoder_model: ["fp16"], decoder_model_merged: ["fp16", "q4f16", "q4"] } },
+  { id: "turbocpu", repos: ["onnx-community/whisper-large-v3-turbo_timestamped"], gpu: false,
+    dtype: { encoder_model: ["q8", "q4"], decoder_model_merged: ["q8", "q4"] } },
   { id: "small", repos: ["onnx-community/whisper-small_timestamped"], gpu: false,
-    dtype: { encoder_model: ["q8", "fp32"], decoder_model_merged: ["q8", "fp32"] } },
-  { id: "base", repos: ["onnx-community/whisper-base_timestamped"], gpu: false,
     dtype: { encoder_model: ["q8", "fp32"], decoder_model_merged: ["q8", "fp32"] } },
 ];
 // JSON files Transformers.js may read for a Whisper model
@@ -198,7 +201,8 @@ for (const model of wanted) {
     manifest.models[model.id] = await fetchModel(model);
   } catch (e) {
     missing++;
-    await rm(join(OUT, model.repos[0]), { recursive: true, force: true }).catch(() => {});
+    // Its files are left out (another model may share the repo folder, e.g. turbo / turbocpu)
+    if (!Object.values(manifest.models).some((m) => model.repos.includes(m.repo))) await rm(join(OUT, model.repos[0]), { recursive: true, force: true }).catch(() => {});
   }
 }
 await writeFile(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");

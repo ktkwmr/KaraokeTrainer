@@ -35,6 +35,13 @@ test("cleanChunks drops words where nobody sings", () => {
   assert.deepEqual(c.map((x) => x.t), ["あ"]);
 });
 
+test("cleanChunks drops a run of words stuck at one time (a recognition loop)", () => {
+  const line = lineWith([[1, 6]]);
+  const loop = Array.from({ length: 6 }, () => ({ text: "the", timestamp: [3, 3] }));
+  const c = L.cleanChunks([{ text: "a", timestamp: [1.2, 1.5] }, { text: "b", timestamp: [2, 2.3] }, { text: "c", timestamp: [2, 2.3] }, ...loop, { text: "d", timestamp: [4, 4.4] }], line, 20);
+  assert.deepEqual(c.map((x) => x.t), ["a", "b", "c", "d"]);
+});
+
 test("alignLyrics: exact match takes the recognized times", () => {
   const asr = [{ t: "さくら", s: 1, e: 1.6 }, { t: "さいた", s: 2, e: 2.6 }];
   const w = L.alignLyrics("サクラ\n咲いた", asr, [1, 3]);

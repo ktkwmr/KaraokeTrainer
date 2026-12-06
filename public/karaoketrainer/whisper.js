@@ -1,6 +1,6 @@
 // Lyrics worker (module worker, started by index.html when you ask for the lyrics).
 // Runs Whisper (speech recognition) on the separated vocal with Transformers.js, and sends back each word with its
-// start and end. Nothing leaves the device: the model files come from this site (models/whisper-v1/, made by
+// start and end. Nothing leaves the device: the model files come from this site (models/whisper-v2/, made by
 // scripts/fetch-whisper.mjs) and are kept in Cache Storage (MODEL_CACHE), so later runs need no download.
 //
 // Libraries: Transformers.js (Hugging Face, Apache-2.0), which brings its own ONNX Runtime Web (MIT), loaded
@@ -24,8 +24,8 @@ import { speechSegments, splitLyrics } from "./lyrics.js";
 
 // Keep in sync with WHISPER_DIR / WHISPER_CACHE in index.html, KEEP / CDN in sw.js and scripts/fetch-whisper.mjs
 const TF_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
-const MODEL_DIR = "models/whisper-v1/";
-const MODEL_CACHE = "karaoketrainer-whisper-v1";
+const MODEL_DIR = "models/whisper-v2/";
+const MODEL_CACHE = "karaoketrainer-whisper-v2";
 const SR = 44100, RATE = 16000;
 
 const post = (msg, transfer) => self.postMessage(msg, transfer || []);
@@ -69,6 +69,31 @@ function to16k(left, right) {
     out[i] = acc * scale;
   }
   return out;
+}
+
+// Silence where nobody sings: the separated vocal still carries some of the band, and Whisper turns that into
+// made-up words. Kept: the frames of the melody line with singing, GATE_PAD around them (consonants such as s / k / t
+// have no pitch), with 20 ms fades.
+const GATE_PAD = 0.15;
+function gate(audio, line) {
+  if (!line || !line.length) return;
+  const FPS = 100, per = RATE / FPS, pad = Math.round(GATE_PAD * FPS);
+  const keep = new Uint8Array(line.length);
+  let any = false;
+  for (let k = 0; k < line.length; k++) {
+    if (isNaN(line[k])) continue;
+    any = true;
+    for (let j = Math.max(0, k - pad); j <= Math.min(line.length - 1, k + pad); j++) keep[j] = 1;
+  }
+  if (!any) return;
+  // Gain per frame with a 2-frame ramp, then per sample
+  const g = new Float32Array(line.length);
+  for (let k = 0; k < line.length; k++) g[k] = keep[k];
+  for (let pass = 0; pass < 2; pass++) for (let k = 1; k < line.length - 1; k++) if (!keep[k]) g[k] = Math.max(g[k], (g[k - 1] + g[k + 1]) / 2 * 0.5);
+  for (let i = 0; i < audio.length; i++) {
+    const k = Math.min(line.length - 1, Math.floor(i / per));
+    if (g[k] < 1) audio[i] *= g[k];
+  }
 }
 
 // ---------- Model files from this site ----------
@@ -239,6 +264,7 @@ async function run(msg) {
     stage = "init";
     post({ type: "progress", stage: "init" });
     const audio = to16k(msg.left, msg.right);
+    gate(audio, msg.line);
     stage = "transcribe";
     post({ type: "progress", stage: "transcribe", done: 0, total });
     // The language: chosen in the settings, or found from the singing (the page's language if that fails)

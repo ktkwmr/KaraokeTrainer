@@ -24,7 +24,7 @@ A free karaoke practice app in the browser: load a song file you have, AI separa
 
 - `separator.js` (worker): ONNX Runtime Web (WebGPU or WebAssembly) runs `vocals.onnx` and `accompaniment.onnx` (Spleeter 2stems converted to ONNX by sherpa-onnx). `dsp.js` does the STFT / masks / inverse STFT around the model as sherpa-onnx does (44.1 kHz, FFT 4096, hop 1024, input `[2, splits, 512, 1536]`: up to 16 kHz, as Spleeter's own `2stems-16kHz` configuration with the same weights; `fetch-model.mjs` frees the frequency axis declared as 1024 in the ONNX files), one 11.9 s split at a time. Then `pitch.js` finds the melody (pitchy, McLeod Pitch Method), and `beats.js` the beats of the accompaniment (copied from Loop Trainer, same author: spectral flux → tempo by autocorrelation → beats by dynamic programming).
 - `mixer.js` (AudioWorklet): plays the tracks and receives the microphone in the same node, tagging each microphone block with the song position, so only the device latency (calibration) is left to correct.
-- `whisper.js` (worker, only when asked): Transformers.js runs Whisper (large-v3-turbo with WebGPU, small or base on the CPU; served by this site from `models/whisper-v1/`, fetched by `scripts/fetch-whisper.mjs`) on the vocal at 16 kHz, only over the parts where the melody line has singing (≤ 28 s at a time), with word timestamps. `lyrics.js` (pure functions, tested by `scripts/test/lyrics-test.mjs`): drops words where nobody sings, aligns pasted lyrics to the recognized characters (normalized: kana / width / case / symbols; edit-distance alignment, gaps filled from the neighbours), and snaps word starts to the nearest note start within ±150 ms (`SNAP_TOL`).
+- `whisper.js` (worker, only when asked): Transformers.js runs Whisper (large-v3-turbo with WebGPU, small or base on the CPU; served by this site from `models/whisper-v2/`, fetched by `scripts/fetch-whisper.mjs`) on the vocal at 16 kHz, only over the parts where the melody line has singing (≤ 28 s at a time), with word timestamps. `lyrics.js` (pure functions, tested by `scripts/test/lyrics-test.mjs`): drops words where nobody sings, aligns pasted lyrics to the recognized characters (normalized: kana / width / case / symbols; edit-distance alignment, gaps filled from the neighbours), and snaps word starts to the nearest note start within ±150 ms (`SNAP_TOL`).
 - `keyshift.js` (worker): phase vocoder key and tempo change, from Band Stem Mixer (same author; the tempo is added here). The page keeps every position in the song's own time; `mixer.js` reads the stretched tracks at position / tempo.
 
 ## Privacy / プライバシー
@@ -51,7 +51,7 @@ public/
     vendor/pitchy.js vendor/fft.js                     # pitch detection (MIT, copied from npm)
     sw.js manifest.json icons/ og-image.png THIRD_PARTY_LICENSES.md
     models/spleeter-2stems-v2/   # fetched in the build (scripts/fetch-model.mjs), not in Git
-    models/whisper-v1/           # the lyrics models, fetched in the build (scripts/fetch-whisper.mjs), not in Git
+    models/whisper-v2/           # the lyrics models, fetched in the build (scripts/fetch-whisper.mjs), not in Git
     ja/index.html                # generated / 生成
     guide/ faq/ about/ privacy/ ja/… sitemap.xml   # generated / 生成
     images/guide/                # screenshots (scripts/render-guide-images.mjs)
@@ -104,7 +104,7 @@ The E2E test checks the lyrics with recognized words given to the worker (`local
 node scripts/test/lyrics-test.mjs
 ```
 
-The Whisper models (`scripts/fetch-whisper.mjs`, about 1.8 GB for all three; in the build too) are fetched from Hugging Face. To fetch fewer: `node scripts/fetch-whisper.mjs --only base` (or the environment variable `WHISPER_MODELS=base,small`). A model that cannot be fetched is left out with a warning; the app then offers only the others (none: lyrics can still be pasted). / Whisper のモデルは Hugging Face から取得（3 つで約 1.8 GB）。取得できなかったモデルは警告だけで外れる。
+The Whisper models (`scripts/fetch-whisper.mjs`, about 2.8 GB for all three: `turbo` = Large v3 Turbo for WebGPU (fp16), `turbocpu` = the same model quantized (q8) for the CPU, `small` = Small (q8); in the build too) are fetched from Hugging Face. To fetch fewer: `node scripts/fetch-whisper.mjs --only small` (or the environment variable `WHISPER_MODELS=small,turbocpu`). A model that cannot be fetched is left out with a warning; the app then offers only the others (none: lyrics can still be pasted). / Whisper のモデルは Hugging Face から取得（3 つで約 2.8 GB）。取得できなかったモデルは警告だけで外れる。
 
 ## Deploy / デプロイ
 

@@ -845,19 +845,20 @@
           "lyr.lang.english": "English",
           "lyr.m.auto": "Automatic ({name})",
           "lyr.m.turbo": "Large v3 Turbo – most accurate, needs WebGPU (about {mb} MB)",
-          "lyr.m.small": "Small – balanced (about {mb} MB)",
-          "lyr.m.base": "Base – lightest (about {mb} MB)",
+          "lyr.m.turbocpu": "Large v3 Turbo (CPU) – accurate but slow, no WebGPU needed (about {mb} MB)",
+          "lyr.m.small": "Small – lighter, less accurate (about {mb} MB)",
           "lyr.name.turbo": "Large v3 Turbo",
           "lyr.name.small": "Small",
-          "lyr.name.base": "Base",
+          "lyr.name.turbocpu": "Large v3 Turbo (CPU)",
           "lyr.m.none": "Not available on this site right now",
           "lyr.note.gpu": "This browser can use WebGPU: Large v3 Turbo is the most accurate.",
-          "lyr.note.noGpu": "This browser cannot use WebGPU (or its 16-bit mode), so Large v3 Turbo is not offered; the others run on the CPU (slower).",
-          "lyr.note.mobile": "On a phone, recognition is heavy and can take several minutes: Base is the default.",
-          "lyr.noGpu": "{want} needs WebGPU, which this browser cannot use: using {name} instead (slower, less accurate).",
+          "lyr.note.noGpu": "This browser cannot use WebGPU (or its 16-bit mode), so Large v3 Turbo runs on the CPU: accurate but it can take several minutes per song.",
+          "lyr.note.mobile": "On a phone, recognition is heavy and can take several minutes: Small is the default.",
+          "lyr.noGpu": "{want} needs WebGPU, which this browser cannot use: using {name} instead (slower).",
           "lyr.dlg.title": "Recognize the lyrics",
           "lyr.dlg.body": "The AI ({name}) listens to the separated vocal and writes the lyrics with their timing. It runs on this device: the song is not uploaded. Recognized lyrics are a draft; for the right words, paste the lyrics.",
           "lyr.dlg.mobile": "On a phone this is heavy and can take several minutes. Keep the screen on and the app open.",
+          "lyr.dlg.slow": "Without WebGPU this runs on the CPU and can take several minutes or more per song.",
           "lyr.dlg.size": "Download, first time only: about {mb} MB",
           "lyr.dlg.ok": "Start",
           "lyr.st.prep": "Getting ready…",
@@ -878,7 +879,7 @@
           "lyr.err.offline": "You are offline: the lyrics model could not be downloaded.",
           "lyr.err.download": "The lyrics model could not be downloaded. Check the connection and try again.",
           "lyr.err.memory": "Not enough memory for lyrics recognition. Close other tabs and apps, or choose a lighter model in “Recognition settings”.",
-          "lyr.err.gpu": "Recognition with WebGPU failed. Choose Small or Base in “Recognition settings”.",
+          "lyr.err.gpu": "Recognition with WebGPU failed. Choose a CPU model in “Recognition settings”.",
           "lyr.err.run": "Lyrics recognition stopped with an error. Try again, or choose a lighter model.",
           "lyr.err.busy": "Wait until the song is separated.",
           "lyr.rerun.title": "Recognize the lyrics again?",
@@ -1147,19 +1148,20 @@
           "lyr.lang.english": "英語",
           "lyr.m.auto": "自動（{name}）",
           "lyr.m.turbo": "Large v3 Turbo（高精度・WebGPU が必要・約{mb}MB）",
-          "lyr.m.small": "Small（標準・約{mb}MB）",
-          "lyr.m.base": "Base（軽量・約{mb}MB）",
+          "lyr.m.turbocpu": "Large v3 Turbo（CPU）（高精度・遅い・WebGPU 不要・約{mb}MB）",
+          "lyr.m.small": "Small（軽め・精度は低め・約{mb}MB）",
           "lyr.name.turbo": "Large v3 Turbo",
           "lyr.name.small": "Small",
-          "lyr.name.base": "Base",
+          "lyr.name.turbocpu": "Large v3 Turbo（CPU）",
           "lyr.m.none": "いまこのサイトでは使えません",
           "lyr.note.gpu": "このブラウザは WebGPU が使えるので、Large v3 Turbo（高精度）を使えます。",
-          "lyr.note.noGpu": "このブラウザは WebGPU（またはその16ビットの計算）が使えないため、Large v3 Turbo は選べません。ほかのモデルは CPU で動きます（遅め）。",
-          "lyr.note.mobile": "スマホでは認識が重く、数分以上かかることがあるため、Base を既定にしています。",
-          "lyr.noGpu": "{want} には WebGPU が必要ですが、このブラウザでは使えないため {name} で認識します（遅く、精度も下がります）。",
+          "lyr.note.noGpu": "このブラウザは WebGPU（またはその16ビットの計算）が使えないため、Large v3 Turbo を CPU で動かします。精度は高いものの、1 曲に数分以上かかることがあります。",
+          "lyr.note.mobile": "スマホでは認識が重く、数分以上かかることがあるため、Small を既定にしています。",
+          "lyr.noGpu": "{want} には WebGPU が必要ですが、このブラウザでは使えないため {name} で認識します（遅くなります）。",
           "lyr.dlg.title": "歌詞を認識",
           "lyr.dlg.body": "AI（{name}）が分離したボーカルを聞き取り、歌詞とタイミングを書き出します。処理はこの端末の中だけで行い、曲はアップロードしません。認識結果は下書きです。正確な歌詞は貼り付けてください。",
           "lyr.dlg.mobile": "スマホでは重く、数分以上かかることがあります。画面をつけたまま、アプリを開いたままにしてください。",
+          "lyr.dlg.slow": "WebGPU が使えないため CPU で動かします。1 曲に数分以上かかることがあります。",
           "lyr.dlg.size": "ダウンロード（初回のみ）：約{mb}MB",
           "lyr.dlg.ok": "始める",
           "lyr.st.prep": "準備しています…",
@@ -1180,7 +1182,7 @@
           "lyr.err.offline": "オフラインのため、歌詞のモデルをダウンロードできませんでした。",
           "lyr.err.download": "歌詞のモデルをダウンロードできませんでした。接続を確かめて、もう一度お試しください。",
           "lyr.err.memory": "メモリが足りず、歌詞を認識できませんでした。ほかのタブやアプリを閉じるか、「認識の設定」で軽いモデルを選んでください。",
-          "lyr.err.gpu": "WebGPU での認識に失敗しました。「認識の設定」で Small か Base を選んでください。",
+          "lyr.err.gpu": "WebGPU での認識に失敗しました。「認識の設定」で CPU のモデルを選んでください。",
           "lyr.err.run": "歌詞の認識がエラーで止まりました。もう一度試すか、軽いモデルを選んでください。",
           "lyr.err.busy": "曲の分離が終わるまでお待ちください。",
           "lyr.rerun.title": "歌詞を認識し直しますか？",
@@ -1393,7 +1395,7 @@
             if (typeof o.mine === "number" && isFinite(o.mine)) s.mine = Math.max(0, Math.min(200, Math.round(o.mine)));
             s.mineMute = o.mineMute === true;
             s.lyrics = o.lyrics !== false;
-            if (["auto", "turbo", "small", "base"].indexOf(o.lyrModel) >= 0) s.lyrModel = o.lyrModel;
+            if (["auto", "turbo", "turbocpu", "small"].indexOf(o.lyrModel) >= 0) s.lyrModel = o.lyrModel;
             if (["auto", "japanese", "english"].indexOf(o.lyrLang) >= 0) s.lyrLang = o.lyrLang;
           }
         } catch (e) {}
@@ -3149,20 +3151,20 @@
       // undo. Kept per song in IndexedDB ("lyrics") on this device only: no export or sharing, since the lyrics
       // of a song belong to its rights holders.
       // Keep WHISPER_DIR / WHISPER_CACHE in sync with whisper.js, sw.js (KEEP) and scripts/fetch-whisper.mjs
-      const WHISPER_DIR = "models/whisper-v1/";
-      const WHISPER_CACHE = "karaoketrainer-whisper-v1";
+      const WHISPER_DIR = "models/whisper-v2/";
+      const WHISPER_CACHE = "karaoketrainer-whisper-v2";
       const LIB_MB = 27;       // Transformers.js and its ONNX Runtime WebAssembly file (jsDelivr, once)
       const LYRICS_V = 1;      // the saved lyrics' format
       const LANE_H = 44;       // px: the lyrics lane under the notes (the roll grows by as much: .rollwrap.lyr)
       const UNDO_MAX = 30;
-      const LYR_MODELS = ["turbo", "small", "base"];
+      const LYR_MODELS = ["turbo", "turbocpu", "small"];
       const LYR_LANG = { japanese: "ja", english: "en" }; // the settings' language → Whisper's language code ("auto": found by whisper.js)
       let lyMod = null, lyModP = null; // lyrics.js
       let lyrics = null;       // { words: [{ t, s, e, br }], asr: [{ t, s, e }] | null, text, source: "asr" | "paste", model, lang, edited }
       let lyrUndo = [];        // earlier words (JSON), newest last
       let lyrEditing = false;
       let lyrJob = null;       // the whisper.js worker while recognizing
-      let lyrModels = null;    // models on this site (models/whisper-v1/manifest.json): { id: { repo, gpu, dtype, bytes, files } }
+      let lyrModels = null;    // models on this site (models/whisper-v2/manifest.json): { id: { repo, gpu, dtype, bytes, files } }
       let gpuP = null;
       function lyricsMod() {
         if (!lyModP) lyModP = import(new URL("lyrics.js", document.baseURI).href).then(function (m) { lyMod = m; return m; });
@@ -3226,8 +3228,8 @@
         lyrChanged();
       }
 
-      // Models on this site, and the one to use: Large v3 Turbo with WebGPU (16-bit) on a computer, Small without
-      // WebGPU, Base on a phone; a model picked in the settings when it can run here
+      // Models on this site, and the one to use: Large v3 Turbo with WebGPU (16-bit) on a computer, the same model
+      // quantized for the CPU without WebGPU, Small on a phone; a model picked in the settings when it can run here
       async function whisperModels() {
         if (lyrModels) return lyrModels;
         const res = await fetch(new URL(WHISPER_DIR + "manifest.json", document.baseURI).href, { cache: "no-cache" });
@@ -3250,7 +3252,7 @@
         return !!gpu && (!f16 || gpu.f16);
       }
       function autoModel(models, gpu) {
-        const order = LOW_MEM ? ["base", "small"] : ["turbo", "small", "base"];
+        const order = LOW_MEM ? ["small", "turbocpu"] : ["turbo", "turbocpu", "small"];
         return order.find(function (id) { return canRun(models[id], gpu); }) || null;
       }
       const mbOf = function (bytes) { return Math.max(1, Math.round(bytes / 1048576)); };
@@ -3325,7 +3327,7 @@
           const miss = await whisperMissing(models[id]);
           if (miss) {
             if (navigator.onLine === false) { setLyrState(t("lyr.err.offline")); track("lyrics", { result: "offline", mode: id }); return; }
-            $("lyrDlgBody").textContent = t("lyr.dlg.body", { name: t("lyr.name." + id) }) + (isMobile() ? " " + t("lyr.dlg.mobile") : "") + (notice ? " " + notice : "");
+            $("lyrDlgBody").textContent = t("lyr.dlg.body", { name: t("lyr.name." + id) }) + (isMobile() ? " " + t("lyr.dlg.mobile") : id === "turbocpu" ? " " + t("lyr.dlg.slow") : "") + (notice ? " " + notice : "");
             $("lyrDlgSize").textContent = t("lyr.dlg.size", { mb: mbOf(miss) + LIB_MB });
             if (!(await askDlg($("lyrDlg"), "lyrDlgOk", "lyrDlgCancel"))) {
               track("lyrics", { result: "later", mode: id });
@@ -3380,7 +3382,7 @@
           const code = msg.code || "run";
           console.warn("Lyrics recognition failed", msg);
           if (!fake && m.gpu && !retried && code !== "nomodel" && code !== "offline" && code !== "download") {
-            const fb = ["small", "base"].find(function (k) { return models[k]; });
+            const fb = (LOW_MEM ? ["small", "turbocpu"] : ["turbocpu", "small"]).find(function (k) { return models[k]; });
             if (fb && song === s) { done("retry-" + code); startLyrJob(s, fb, models, text, null, t("lyr.st.retry", { name: t("lyr.name." + fb) }), true); return; }
           }
           done(code, { stage: msg.stage });
