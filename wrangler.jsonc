@@ -2,9 +2,10 @@
   "name": "karaoketrainer",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
-  // Puts the Spleeter model files in public/karaoketrainer/models/ (downloaded once; not committed), then
-  // regenerates ja/index.html, the guide / info pages, and sitemap.xml before deploy / dev
-  "build": { "command": "node scripts/fetch-model.mjs && node scripts/build-ja.mjs && node scripts/build-pages.mjs" },
+  // Puts the Spleeter model files and the Whisper (lyrics) model files in public/karaoketrainer/models/ (downloaded
+  // once; not committed; a Whisper model that cannot be fetched is left out with a warning), then regenerates
+  // ja/index.html, the guide / info pages, and sitemap.xml before deploy / dev
+  "build": { "command": "node scripts/fetch-model.mjs && node scripts/fetch-whisper.mjs && node scripts/build-ja.mjs && node scripts/build-pages.mjs" },
   // Required by `wrangler preview`, which Workers Builds runs for non-production branches
   "previews": {},
   // One of several apps on ktkwmr.com: this Worker only serves /karaoketrainer/*.

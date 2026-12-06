@@ -79,6 +79,90 @@ const goodBeats = (x) => x.v === 1 && Math.abs(x.gap - 0.5) < 0.01 && x.first < 
   else fail("beats not found: " + JSON.stringify(b));
 }
 
+// ---- Lyrics (lyrics.js, whisper.js) without Whisper: the worker is given recognized words (test hook) ----
+// The test song's notes start at 1, 2, 3, 4, 5 s (then 7, 8, 9, 10, 13, 14, 15 s). The made-up recognition is 0.06–0.1 s
+// off, as Whisper's timestamps are: the words should snap to the note starts.
+const lyricsIn = () => page.evaluate(() => new Promise((res) => {
+  const r = indexedDB.open("karaoketrainer");
+  r.onsuccess = () => { const g = r.result.transaction("lyrics").objectStore("lyrics").getAll(); g.onsuccess = () => { r.result.close(); res(g.result); }; };
+}));
+await page.evaluate(() => localStorage.setItem("karaoketrainer-test-asr", JSON.stringify([
+  { text: "は", timestamp: [1.08, 1.8] }, { text: "る", timestamp: [2.06, 2.8] }, { text: "の", timestamp: [2.92, 3.8] },
+  { text: "お", timestamp: [4.1, 4.8] }, { text: "が", timestamp: [5.07, 6.2] },
+  { text: "わ", timestamp: [7.05, 7.8] }, { text: "は", timestamp: [8.09, 8.8] },
+  { text: "ご視聴ありがとうございました", timestamp: [17.5, 19.5] },
+])));
+await page.click("#lyrRun");
+await page.waitForSelector("#kara:not([hidden])", { timeout: 20000 });
+{
+  const rec = (await lyricsIn())[0];
+  const s = rec ? rec.words.map((w) => Math.round(w.s * 100) / 100) : [];
+  const want = [1, 2, 3, 4, 5, 7, 8];
+  if (rec && rec.words.map((w) => w.t).join("") === "はるのおがわは" && s.every((v, i) => Math.abs(v - want[i]) <= 0.02)) ok("recognized words shown and snapped to the note starts: " + s.join(", "));
+  else fail("recognized words: " + JSON.stringify(rec && rec.words));
+  if (await page.isVisible(".rollwrap.lyr")) ok("lyrics lane under the notes; state: " + (await page.textContent("#lyrState")));
+  else fail("no lyrics lane");
+  if (await page.isVisible("#lyrRow .beta")) ok("lyrics marked as beta: " + (await page.textContent("#lyrRow .beta")));
+  else fail("no beta label on the lyrics");
+  if (await page.isHidden("#lyrProg")) ok("lyrics progress hidden when done");
+  else fail("lyrics progress still shown: " + (await page.textContent("#lyrProg")));
+}
+// Paste mode: the right lyrics (in katakana and with a line break) take the recognized timing
+await page.click("#lyrPaste");
+await page.waitForSelector("#pasteDlg[open]");
+await page.fill("#pasteText", "ハルノ\nオガワハ");
+await page.click("#pasteOk");
+await page.waitForFunction(() => /ハ/.test(document.querySelector("#karaNow").textContent + document.querySelector("#karaNext").textContent));
+{
+  const rec = (await lyricsIn())[0];
+  const w = rec.words;
+  if (w.map((x) => x.t).join("") === "ハルノオガワハ" && w[3].br && !w[1].br && Math.abs(w[3].s - 4) < 0.02 && rec.source === "paste") ok("pasted lyrics fitted to the timing, lines kept: " + (await page.textContent("#karaNow")) + " / " + (await page.textContent("#karaNext")));
+  else fail("pasted lyrics: " + JSON.stringify(rec));
+}
+// Play a little: the word being sung is highlighted (in the big line)
+await page.evaluate(() => { const s = document.querySelector("#seek"); s.value = "1.9"; s.dispatchEvent(new Event("change")); });
+await page.click("#playBtn");
+await page.waitForFunction(() => { const on = document.querySelector("#karaNow .on"); return on && on.textContent === "ル"; }, null, { timeout: 5000 }).then(() => ok("the word being sung is highlighted"), () => fail("no highlighted word while playing"));
+await page.click("#playBtn");
+await page.click("#stopBtn");
+// Fixing: tap a word (edit its text), drag an edge (timing), undo
+await page.click("#lyrEdit");
+const laneXY = async (sec) => page.evaluate((sec) => {
+  const roll = document.querySelector("#roll"), r = roll.getBoundingClientRect();
+  const w = roll.clientWidth, h = roll.clientHeight, KW = 40, span = w < 480 ? 5 : 8;
+  const pxs = (w - KW) / span, t0 = 0 - (KW + (w - KW) * 0.45 - KW) / pxs;
+  return { x: r.left + roll.clientLeft + KW + (sec - t0) * pxs, y: r.top + roll.clientTop + h - 22 };
+}, sec);
+{
+  const p = await laneXY(2.4); // inside ル (2.0 – 2.9)
+  await page.mouse.click(p.x, p.y);
+  await page.waitForSelector("#wordDlg[open]");
+  await page.fill("#wordText", "ルー");
+  await page.click("#wordOk");
+  await page.waitForTimeout(300);
+  const rec = (await lyricsIn())[0];
+  if (rec.words[1].t === "ルー" && rec.edited) ok("word text fixed and saved"); else fail("word text not fixed: " + JSON.stringify(rec.words[1]));
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, "1b-lyrics.png") });
+}
+{
+  const before = (await lyricsIn())[0].words[2].s;
+  const a = await laneXY(before), b = await laneXY(before + 0.3);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move((a.x + b.x) / 2, a.y, { steps: 3 });
+  await page.mouse.move(b.x, b.y, { steps: 3 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const w = (await lyricsIn())[0].words;
+  if (Math.abs(w[2].s - (before + 0.3)) < 0.05 && w[1].e <= w[2].s && w[2].e > w[2].s) ok("word edge dragged (" + before.toFixed(2) + " → " + w[2].s.toFixed(2) + " s)");
+  else fail("edge drag: " + JSON.stringify(w.slice(1, 3)));
+  await page.click("#lyrUndo");
+  await page.waitForTimeout(300);
+  const u = (await lyricsIn())[0].words;
+  if (Math.abs(u[2].s - before) < 0.001 && u[1].t === "ルー") ok("undo puts the timing back"); else fail("undo: " + JSON.stringify(u.slice(1, 3)));
+}
+await page.click("#lyrEdit");
+
 // Sing for 9 seconds from the start
 await page.click("#singBtn");
 await page.waitForSelector("#phonesDlg[open]");
@@ -349,6 +433,7 @@ await page.waitForSelector("#practice:not(.ghost)");
 // The last take opens with the song
 await page.waitForSelector("#saveRow:not([hidden])");
 ok("opened offline from this device with its last take");
+await page.waitForSelector("#kara:not([hidden])", { timeout: 5000 }).then(async () => ok("lyrics open with the song: " + (await page.textContent("#karaNow"))), () => fail("lyrics not shown after reopening"));
 await page.waitForTimeout(500);
 const after = await lineOf();
 if (after.every((x) => x.v === 3 && x.voiced > 100)) ok("old melody line found again offline: " + JSON.stringify(after));
