@@ -199,8 +199,8 @@
     .kara .next { min-height: 1.6em; font-size: 14px; color: var(--subtle); }
     @media (max-width: 560px) { .kara .now { font-size: 17px; } .kara .next { font-size: 13px; } }
     .row .full { flex-basis: 100%; }
-    /* A plain mark beside the label, not a control: no border or fill, smaller, raised like a superscript */
-    .beta { margin-left: 4px; font-size: 10px; font-weight: 600; color: var(--subtle); vertical-align: super; line-height: 1; cursor: default; }
+    /* A mark beside the label, not a control: colored bold text, no border or fill */
+    .beta { margin-left: 6px; font-size: 11px; font-weight: 700; color: var(--near); white-space: nowrap; cursor: default; }
     .lyrprog { gap: 4px; }
     .lyropts summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); }
     .lyropts .setrow { margin-top: 8px; }
@@ -422,7 +422,7 @@
             <p class="hint" id="singHint" data-i18n="sing.hint">ヘッドホンを使ってください。スピーカーだと、マイクが曲の音も拾います。</p>
           </div>
           <div class="row" id="lyrRow">
-            <span class="label"><span data-i18n="lyr.label">歌詞</span><span class="beta" data-i18n="lyr.beta" data-i18n-attr="title:lyr.betaTip" title="改良中の機能です。認識には誤りがあります">ベータ</span></span>
+            <span class="label"><span data-i18n="lyr.label">歌詞</span><span class="beta" data-i18n="lyr.beta" data-i18n-attr="title:lyr.betaTip" title="改良中の機能です。認識には誤りがあります">ベータ機能</span></span>
             <button class="chip" id="lyrRun" type="button" data-i18n="lyr.run">歌詞を認識（AI）</button>
             <button class="chip" id="lyrPaste" type="button" data-i18n="lyr.paste">歌詞を貼り付け</button>
             <button class="chip" id="lyrShow" type="button" aria-pressed="true" data-i18n="lyr.show">表示</button>
@@ -870,7 +870,8 @@
           "lyr.dlg.size": "Download, first time only: about {mb} MB",
           "lyr.dlg.ok": "Start",
           "lyr.st.prep": "Getting ready…",
-          "lyr.beta": "Beta",
+          "lyr.beta": "Beta feature",
+          "lyr.karaBeta": "(Beta)",
           "lyr.betaTip": "Still being improved: recognition makes mistakes",
           "lyr.step": "Step {i} of {n}: {what}",
           "lyr.step.download": "downloading the model (first time only)",
@@ -1180,7 +1181,8 @@
           "lyr.dlg.size": "ダウンロード（初回のみ）：約{mb}MB",
           "lyr.dlg.ok": "始める",
           "lyr.st.prep": "準備しています…",
-          "lyr.beta": "ベータ",
+          "lyr.beta": "ベータ機能",
+          "lyr.karaBeta": "（ベータ）",
           "lyr.betaTip": "改良中の機能です。認識には誤りがあります",
           "lyr.step": "手順 {i}/{n}：{what}",
           "lyr.step.download": "モデルのダウンロード（初回のみ）",
@@ -3541,7 +3543,11 @@
         c.fillStyle = "#737373";
         c.font = "600 10px " + font;
         c.textBaseline = "middle";
-        c.fillText(t("lyr.lane"), 3, y0 + lh / 2);
+        c.fillText(t("lyr.lane"), 3, y0 + lh / 2 - 7);
+        // "(Beta)" under the label, in the color of the beta mark beside the lyrics buttons (.beta)
+        c.fillStyle = "#b45309";
+        c.font = "700 9px " + font;
+        c.fillText(t("lyr.karaBeta"), 1, y0 + lh / 2 + 7, KW - 3);
         c.save();
         c.beginPath(); c.rect(KW, y0 + 1, w - KW, lh - 1); c.clip();
         const cur = currentWord(words, g.now);
