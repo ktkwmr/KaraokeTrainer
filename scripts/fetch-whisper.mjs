@@ -23,11 +23,20 @@
 //   --check   do not write; exit 1 if manifest.json is missing or a part is missing or larger than 25 MiB
 //   --strict  exit 1 when a model cannot be fetched
 //
+// ReazonSpeech (2026-12-06, Japanese only, for phones: Small got sung Japanese badly wrong): reazon-research's
+// reazonspeech-k2-v2 (Apache-2.0, Reazon Holdings), converted to ONNX by k2-fsa and released with sherpa-onnx as a
+// .tar.bz2 on GitHub. Its int8 encoder / decoder / joiner go to onnx/ and tokens.txt beside them; reazon.js runs them.
+// --from: <dir>/reazon/ holds the extracted files.
+//
 // If you change a model or a dtype, change the folder to whisper-v3 here, in whisper.js (MODEL_DIR, MODEL_CACHE),
 // index.html (WHISPER_DIR) and sw.js (KEEP), so browsers that kept the old files download the new ones.
 
+import { execFileSync } from "node:child_process";
 import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -49,6 +58,11 @@ const MODELS = [
     dtype: { encoder_model: ["q8", "q4"], decoder_model_merged: ["q8", "q4"] } },
   { id: "small", repos: ["onnx-community/whisper-small_timestamped"], gpu: false,
     dtype: { encoder_model: ["q8", "fp32"], decoder_model_merged: ["q8", "fp32"] } },
+  // Japanese only (reazon.js, not Transformers.js): files of the archive → names on this site
+  { id: "reazon", engine: "reazon", repos: ["reazonspeech-k2-v2"], gpu: false,
+    archive: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-zipformer-ja-reazonspeech-2024-08-01.tar.bz2",
+    files: { "onnx/encoder.int8.onnx": "encoder-epoch-99-avg-1.int8.onnx", "onnx/decoder.int8.onnx": "decoder-epoch-99-avg-1.int8.onnx",
+      "onnx/joiner.int8.onnx": "joiner-epoch-99-avg-1.int8.onnx", "tokens.txt": "tokens.txt" } },
 ];
 // JSON files Transformers.js reads for a Whisper model (4.x: config, generation config, preprocessor / processor
 // config, tokenizer). Not vocab.json, merges.txt, normalizer.json…: never asked for, so never cached, and the app
@@ -166,7 +180,42 @@ function pick(model, files) {
   return { take, dtype };
 }
 
+// A model released as an archive (ReazonSpeech): downloaded once, unpacked with tar (Node has no bzip2; the build
+// image's tar does), the listed files copied in
+async function fetchArchive(model) {
+  let src = FROM ? join(FROM, model.id) : null, tmp = null;
+  try {
+    if (!src) {
+      tmp = await mkdtemp(join(tmpdir(), "reazon-"));
+      const res = await hfFetch(model.archive);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const archive = join(tmp, "model.tar.bz2");
+      await pipeline(Readable.fromWeb(res.body), createWriteStream(archive)); // about 700 MB: not in memory
+      execFileSync("tar", ["-xjf", archive, "-C", tmp], { stdio: "inherit" });
+      await rm(archive);
+      const info = await localInfo(tmp);
+      src = join(tmp, dirname([...info.files.keys()].find((f) => f.endsWith("/tokens.txt") || f === "tokens.txt")));
+    }
+    const repo = model.repos[0];
+    const entry = { repo, revision: model.archive.split("/").pop(), engine: model.engine, gpu: model.gpu, dtype: "int8", bytes: 0, files: {} };
+    for (const [name, from] of Object.entries(model.files)) {
+      const size = (await stat(join(src, from))).size;
+      const r = await writeParts(join(OUT, repo), name, createReadStream(join(src, from)), size);
+      entry.files[name] = r;
+      entry.bytes += r.bytes;
+    }
+    console.log(`${model.id}: ${entry.revision} ${(entry.bytes / 1048576).toFixed(0)} MB`);
+    return entry;
+  } catch (e) {
+    console.warn(`${model.id}: ${model.archive} could not be fetched: ${e.message || e}`);
+    throw e;
+  } finally {
+    if (tmp) await rm(tmp, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
 async function fetchModel(model) {
+  if (model.archive) return fetchArchive(model);
   let lastErr;
   for (const repo of model.repos) {
     try {

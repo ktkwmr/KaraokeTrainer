@@ -301,6 +301,22 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
+### ReazonSpeech k2 v2 (Japanese speech recognition, for the lyrics)
+- Model: reazonspeech-k2-v2 by Reazon Holdings, Inc. (reazon-research/reazonspeech-k2-v2 on Hugging Face), a
+  character-based RNN-T (Zipformer) trained on the ReazonSpeech v2.0 corpus
+- License: Apache License 2.0 (the model card: "license: apache-2.0"; the full text is in the
+  sherpa-onnx entry above). Reazon Holdings announced the model as free to use, commercial use included.
+  The corpus it was trained on is under its own terms (CDLA-Sharing-1.0, use for the purposes of Article 30-4
+  of the Japanese Copyright Act); this app uses only the model, not the corpus.
+- Source: https://github.com/reazon-research/ReazonSpeech
+- Model files: the ONNX conversion by k2-fsa released with sherpa-onnx
+  (sherpa-onnx-zipformer-ja-reazonspeech-2024-08-01, int8 encoder / decoder / joiner and tokens.txt),
+  served by this site (models/whisper-v2/reazonspeech-k2-v2/, scripts/fetch-whisper.mjs), run by reazon.js
+  with ONNX Runtime Web (the same features and greedy search as sherpa-onnx).
+- Use: recognizing Japanese lyrics in the separated vocal (only when you ask for it).
+
+------------------------------------------------------------------------
+
 ### pitchy
 - Copied into: vendor/pitchy.js (npm package pitchy, unchanged except for the import path)
 - License: MIT

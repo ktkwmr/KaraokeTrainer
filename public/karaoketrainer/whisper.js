@@ -28,12 +28,16 @@
 //   { type: "log", text } (only with debug: numbers, never the lyrics)
 //   { type: "error", code: "nomodel" | "offline" | "download" | "memory" | "gpu" | "run", stage, message }
 
+import { fbank, greedy, parseTokens, toChunks } from "./reazon.js";
 import { speechSegments, splitLyrics, keptSteps, wordProbs, voicedShare, dropLoops, LOW_P, HIDE_P } from "./lyrics.js";
 
 // Keep in sync with WHISPER_DIR / WHISPER_CACHE in index.html, KEEP / CDN in sw.js and scripts/fetch-whisper.mjs
 const TF_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
 const MODEL_DIR = "models/whisper-v2/";
 const MODEL_CACHE = "karaoketrainer-whisper-v2";
+// ReazonSpeech (Japanese only, reazon.js) runs on the ONNX Runtime Web the separation uses (separator.js ORT_BASE,
+// sw.js ORT: keep the version in sync), already on the device after the song was separated
+const ORT_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/";
 const SR = 44100, RATE = 16000;
 
 // Running out of memory in ONNX Runtime Web shows as "Out of memory", "bad_alloc", "Aborted()" or only a number
@@ -329,6 +333,7 @@ async function run(msg) {
     if (!model) throw fail("model " + msg.model.id + " is not on this site", "nomodel");
     progress = { loaded: 0, total: await toDownload(model), last: 0 };
     if (progress.total) post({ type: "progress", stage: "download", loaded: 0, total: progress.total });
+    if (model.engine === "reazon") { await runReazon(msg, model, segs, total, (st) => { stage = st; }); return; }
     stage = "lib";
     log("model " + msg.model.id + " repo=" + model.repo + " dtype=" + JSON.stringify(model.dtype) + " toDownload=" + Math.round(progress.total / 1048576) + "MB");
     const T = await import(TF_URL);
@@ -433,6 +438,84 @@ async function run(msg) {
     log("error at " + stage + ": " + text.slice(0, 300) + " " + String((err && err.stack) || "").slice(0, 400));
     post({ type: "error", code: err.code || (MEM_ERR.test(text) ? "memory" : "run"), stage, message: text });
   }
+}
+
+// ---------- ReazonSpeech (Japanese only) ----------
+// The model's files from this site through modelFetch (parts joined, download counted), kept in MODEL_CACHE
+async function modelBytes(model, name) {
+  const url = base + model.repo + "/" + name;
+  let cache = null;
+  try { cache = await caches.open(MODEL_CACHE); } catch (e) {}
+  let res = null;
+  try { res = cache && (await cache.match(url)); } catch (e) {}
+  if (res) return new Uint8Array(await res.arrayBuffer());
+  res = await modelFetch(url);
+  if (!res.ok) throw fail("HTTP " + res.status + " " + name, "download");
+  const buf = await res.arrayBuffer();
+  if (cache && /^onnx\//.test(name)) { try { await cache.put(url, new Response(buf, { headers: { "content-type": "application/octet-stream" } })); } catch (e) { console.warn("Not cached", name, e); } }
+  return new Uint8Array(buf);
+}
+async function runReazon(msg, model, segs, total, setStage) {
+  setStage("download");
+  const sym = parseTokens(new TextDecoder().decode(await modelBytes(model, "tokens.txt")));
+  const files = {};
+  for (const part of ["encoder", "decoder", "joiner"]) files[part] = await modelBytes(model, "onnx/" + part + ".int8.onnx");
+  if (progress.total) post({ type: "progress", stage: "download", loaded: progress.total, total: progress.total });
+  setStage("lib");
+  const ort = await import(ORT_BASE + "ort.wasm.min.mjs");
+  ort.env.wasm.wasmPaths = ORT_BASE;
+  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1;
+  log("ONNX Runtime loaded, threads=" + ort.env.wasm.numThreads);
+  setStage("init");
+  post({ type: "progress", stage: "init" });
+  let enc, dec, joi;
+  try {
+    enc = await ort.InferenceSession.create(files.encoder);
+    files.encoder = null;
+    dec = await ort.InferenceSession.create(files.decoder);
+    joi = await ort.InferenceSession.create(files.joiner);
+  } catch (err) {
+    const text = String((err && err.message) || err);
+    throw fail(text, MEM_ERR.test(text) ? "memory" : "run");
+  }
+  log("sessions ready");
+  const run = {
+    async encoder(data, frames) {
+      const o = await enc.run({ x: new ort.Tensor("float32", data, [1, frames, 80]), x_lens: new ort.Tensor("int64", BigInt64Array.from([BigInt(frames)]), [1]) });
+      const e = o.encoder_out;
+      return { out: e.data, T: Number(o.encoder_out_lens.data[0]), dim: e.dims[2] };
+    },
+    async decoder(ctx) { return (await dec.run({ y: new ort.Tensor("int64", BigInt64Array.from(ctx.map(BigInt)), [1, ctx.length]) })).decoder_out.data; },
+    async joiner(e, d) { return (await joi.run({ encoder_out: new ort.Tensor("float32", e, [1, e.length]), decoder_out: new ort.Tensor("float32", d, [1, d.length]) })).logit.data; },
+  };
+  const audio = to16k(msg.left, msg.right);
+  gate(audio, msg.line);
+  log("audio 16k: " + audio.length + " samples");
+  setStage("transcribe");
+  post({ type: "progress", stage: "transcribe", done: 0, total, language: "ja", detected: false });
+  const chunks = [];
+  let done = 0, si = 0;
+  for (const [s, e] of segs) {
+    si++;
+    const t0 = Date.now();
+    log("piece " + si + "/" + segs.length + " start " + s.toFixed(1) + "–" + e.toFixed(1) + "s (" + (e - s).toFixed(1) + "s)");
+    const piece = audio.subarray(Math.floor(s * RATE), Math.min(audio.length, Math.ceil(e * RATE)));
+    const found = await greedy(fbank(piece), run);
+    const got = toChunks(found, sym, { last: e - s });
+    // The pieces overlap a little (padding): a character already taken from the piece before is skipped
+    const lastEnd = chunks.length ? chunks[chunks.length - 1].timestamp[1] : -Infinity;
+    for (const c of got) {
+      const a = c.timestamp[0] + s, b = Math.min(c.timestamp[1] + s, e);
+      if ((a + b) / 2 < lastEnd) continue;
+      chunks.push({ text: c.text, timestamp: [a, b], p: c.p });
+    }
+    const ps = got.map((c) => c.p);
+    log("piece " + si + " done: chars=" + got.length + " meanP=" + (ps.length ? (ps.reduce((x, y) => x + y, 0) / ps.length).toFixed(2) : "-") + " in " + ((Date.now() - t0) / 1000).toFixed(1) + "s");
+    done += e - s;
+    post({ type: "progress", stage: "transcribe", done, total });
+  }
+  for (const sess of [enc, dec, joi]) { try { await sess.release(); } catch (e) {} }
+  post({ type: "done", chunks, words: true, language: "ja", detected: false });
 }
 
 self.onmessage = (e) => {
