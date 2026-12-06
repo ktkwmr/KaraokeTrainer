@@ -97,7 +97,7 @@ export default {
 
 <h2 id="changes">8. Changes to this policy</h2>
 <p>We may update this policy when the site changes, for example when we add or remove a service. The updated policy applies from the time it is posted on this page.</p>
-<p>Effective: November 21, 2026 (updated November 22, 2026: saving your singing with the song as MP3, and the lamejs download for it; video files, of which only the sound is used; updated November 23, 2026: your last take of each song is kept on your device by itself; updated November 28, 2026: Google Analytics through Cloudflare Zaraz, only with your consent; updated December 6, 2026: the results of a take (the percentage on pitch and the off sections) are no longer shown or recorded)</p>
+<p>Effective: November 21, 2026 (updated November 22, 2026: saving your singing with the song as MP3, and the lamejs download for it; video files, of which only the sound is used; updated November 23, 2026: your last take of each song is kept on your device by itself; updated November 28, 2026: Google Analytics through Cloudflare Zaraz, only with your consent; updated December 6, 2026: the results of a take (the percentage on pitch and the off sections) are no longer shown or recorded; lyrics recognition (beta): the speech recognition model and Transformers.js are downloaded when you use it, the lyrics are kept only on your device, and how the recognition went is recorded with Google Analytics if you agree, never the lyrics)</p>
 `,
   },
   ja: {
@@ -184,7 +184,7 @@ export default {
 
 <h2 id="changes">8. 改定</h2>
 <p>サービスの追加・終了など本サイトの変更に合わせて、本ポリシーを改定することがあります。改定後のポリシーは、このページに掲載した時点から適用されます。</p>
-<p>制定日：2026 年 11 月 21 日（2026 年 11 月 22 日改定：歌を曲と一緒に MP3 で保存する機能と、そのための lamejs のダウンロードを追加。動画ファイルの読み込み（音声だけを使う）を追加。2026 年 11 月 23 日改定：各曲の直前の録音を自動で端末に保存。2026 年 11 月 28 日改定：同意した場合に限り Cloudflare Zaraz を通じて Google アナリティクスを使用。2026 年 12 月 6 日改定：歌ったあとの結果（音程が合っていた割合・ズレた区間）の表示と記録をやめた）</p>
+<p>制定日：2026 年 11 月 21 日（2026 年 11 月 22 日改定：歌を曲と一緒に MP3 で保存する機能と、そのための lamejs のダウンロードを追加。動画ファイルの読み込み（音声だけを使う）を追加。2026 年 11 月 23 日改定：各曲の直前の録音を自動で端末に保存。2026 年 11 月 28 日改定：同意した場合に限り Cloudflare Zaraz を通じて Google アナリティクスを使用。2026 年 12 月 6 日改定：歌ったあとの結果（音程が合っていた割合・ズレた区間）の表示と記録をやめた。歌詞の認識（ベータ）を追加：使うときに音声認識のモデルと Transformers.js をダウンロードし、歌詞は端末の中だけに保存。同意した場合は認識の結果（歌詞そのものは除く）を Google アナリティクスで記録）</p>
 `,
   },
 };
