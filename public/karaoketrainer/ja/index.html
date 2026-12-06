@@ -197,6 +197,7 @@
     .kara .now .done, .kara .now .on { color: var(--ink); }
     .kara .now .on { text-decoration: underline 3px; text-underline-offset: 6px; }
     .kara .now .low { opacity: 0.45; }
+    .dbg pre { max-height: 260px; overflow: auto; margin: 4px 0 8px; padding: 8px; background: #f5f5f5; font-size: 11px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
     .kara .next { min-height: 1.6em; font-size: 14px; color: var(--subtle); }
     @media (max-width: 560px) { .kara .now { font-size: 17px; } .kara .next { font-size: 13px; } }
     .row .full { flex-basis: 100%; }
@@ -440,6 +441,12 @@
               <span class="detail" id="lyrProgDetail"></span>
             </div>
             <p class="hint full" id="lyrState" aria-live="polite" hidden></p>
+            <div class="full dbg" id="dbgBox" hidden>
+              <p class="hint" data-i18n="dbg.title">歌詞の認識のデバッグログ（?debug=lyrics）。クラッシュしてもこの端末に残ります。歌詞は含みません。</p>
+              <pre id="dbgLog"></pre>
+              <button class="chip" id="dbgCopy" type="button" data-i18n="dbg.copy">ログをコピー</button>
+              <button class="chip" id="dbgClear" type="button" data-i18n="dbg.clear">ログを消す</button>
+            </div>
             <p class="hint full" id="lyrHint" data-i18n="lyr.hint">認識結果は下書きです。正確な歌詞は「歌詞を貼り付け」をご利用ください（歌に合わせて並べます）。歌詞はこの端末の中だけに保存します。</p>
             <details class="full lyropts">
               <summary data-i18n="lyr.opts">歌詞認識モデル</summary>
@@ -862,6 +869,10 @@
           "lyr.st.retry": "WebGPU did not work: trying again on the CPU with {name}…",
           "lyr.st.wordsOnly": "This model gives only sentence timings, so the words are spread over each sentence.",
           "lyr.st.unsure": "Words the recognition was unsure of are faint, and the least sure are left out.",
+          "dbg.title": "Debug log of the lyrics recognition (?debug=lyrics). Kept on this device across a crash; no lyrics in it.",
+          "dbg.copy": "Copy the log",
+          "dbg.clear": "Clear the log",
+          "dbg.copied": "Copied",
           "lyr.err.nomodel": "Lyrics recognition is not available on this site right now. You can still paste the lyrics.",
           "lyr.err.offline": "You are offline: the lyrics model could not be downloaded.",
           "lyr.err.download": "The lyrics model could not be downloaded. Check the connection and try again.",
@@ -1164,6 +1175,10 @@
           "lyr.st.retry": "WebGPU で動かなかったため、CPU と {name} でやり直しています…",
           "lyr.st.wordsOnly": "このモデルは文ごとのタイミングしか出せないため、文の中で語を均等に並べました。",
           "lyr.st.unsure": "認識の自信が低い語は薄く表示し、特に低い語は出していません。",
+          "dbg.title": "歌詞の認識のデバッグログ（?debug=lyrics）。クラッシュしてもこの端末に残ります。歌詞は含みません。",
+          "dbg.copy": "ログをコピー",
+          "dbg.clear": "ログを消す",
+          "dbg.copied": "コピーしました",
           "lyr.err.nomodel": "歌詞の認識はいまこのサイトでは使えません。歌詞の貼り付けは使えます。",
           "lyr.err.offline": "オフラインのため、歌詞のモデルをダウンロードできませんでした。",
           "lyr.err.download": "歌詞のモデルをダウンロードできませんでした。接続を確かめて、もう一度お試しください。",
@@ -3060,6 +3075,40 @@
       let lyrJob = null;       // the whisper.js worker while recognizing
       let lyrModels = null;    // models on this site (models/whisper-v2/manifest.json): { id: { repo, gpu, dtype, bytes, files } }
       let gpuP = null;
+      // ---- Debug log of the recognition (only with ?debug=lyrics in the URL; ?debug=lyrics&ctx=0 also turns off the
+      // context across pieces). Each line is written to localStorage at once, so the log survives the tab being
+      // killed (iPhone Safari, out of memory) and is shown again after the reload. Numbers only: no lyrics.
+      const DEBUG = /[?&]debug=lyrics\b/.test(location.search);
+      const NO_CTX = DEBUG && /[?&]ctx=0\b/.test(location.search);
+      const DBG_KEY = "karaoketrainer-debug-log", DBG_MAX = 500;
+      let dbgT0 = performance.now();
+      function dbgRead() { try { const a = JSON.parse(localStorage.getItem(DBG_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+      function dbg(text) {
+        if (!DEBUG) return;
+        const d = new Date();
+        const line = d.toTimeString().slice(0, 8) + "." + String(d.getMilliseconds()).padStart(3, "0") + " " + text;
+        const a = dbgRead();
+        a.push(line);
+        while (a.length > DBG_MAX) a.shift();
+        try { localStorage.setItem(DBG_KEY, JSON.stringify(a)); } catch (e) {}
+        const pre = $("dbgLog");
+        pre.textContent = a.join("\n");
+        pre.scrollTop = pre.scrollHeight;
+      }
+      function dbgMem() {
+        const m = performance.memory;
+        return m ? " heap=" + Math.round(m.usedJSHeapSize / 1048576) + "MB" : "";
+      }
+      if (DEBUG) {
+        $("dbgBox").hidden = false;
+        dbg("--- page loaded: " + navigator.userAgent + " lowMem=" + LOW_MEM + " cores=" + (navigator.hardwareConcurrency || "?") + " deviceMemory=" + (navigator.deviceMemory || "?") + " isolated=" + !!window.crossOriginIsolated + " ctx=" + (NO_CTX ? "off" : "on"));
+        $("dbgCopy").addEventListener("click", function () {
+          const text = dbgRead().join("\n");
+          const ok = function () { $("dbgCopy").textContent = t("dbg.copied"); setTimeout(function () { $("dbgCopy").textContent = t("dbg.copy"); }, 1500); };
+          if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, function () {}); 
+        });
+        $("dbgClear").addEventListener("click", function () { try { localStorage.removeItem(DBG_KEY); } catch (e) {} $("dbgLog").textContent = ""; });
+      }
       function lyricsMod() {
         if (!lyModP) lyModP = import(new URL("lyrics.js", document.baseURI).href).then(function (m) { lyMod = m; return m; });
         lyModP.catch(function () { lyModP = null; });
@@ -3253,6 +3302,8 @@
         const device = m.gpu ? "webgpu" : "wasm";
         const w = new Worker("whisper.js", { type: "module" });
         const t0 = Date.now();
+        dbg("job start: model=" + (id || "test") + " device=" + device + " dtype=" + (m.dtype || "?") + " needDl=" + !!needDl + " retried=" + !!retried + " song=" + Math.round(s.duration || 0) + "s lang=" + store.lyrLang + dbgMem());
+        let dbgStage = "";
         lyrJob = w;
         setLyrState(notice || "");
         renderLyr();
@@ -3264,6 +3315,8 @@
         w.onmessage = async function (e) {
           const msg = e.data;
           if (lyrJob !== w) return;
+          if (msg.type === "log") { dbg("w +" + ((Date.now() - t0) / 1000).toFixed(1) + "s " + msg.text); return; }
+          if (msg.type === "progress" && msg.stage !== dbgStage) { dbgStage = msg.stage; dbg("stage " + msg.stage + dbgMem()); }
           if (msg.type === "progress") {
             if (msg.stage === "download" && msg.total) {
               downloaded = true;
@@ -3285,6 +3338,7 @@
           }
           w.terminate();
           lyrJob = null;
+          dbg(msg.type === "done" ? "done: chunks=" + (msg.chunks || []).length + " words=" + msg.words + " lang=" + msg.language + " in " + Math.round((Date.now() - t0) / 1000) + "s" : "error: code=" + msg.code + " stage=" + msg.stage + " " + String(msg.message || "").slice(0, 300));
           if (msg.type === "done") {
             const L = await lyricsMod();
             const asr = L.cleanChunks(msg.chunks, s.line, s.stems[0][0].length / SR);
@@ -3318,6 +3372,7 @@
         w.onerror = function (e) {
           if (e && e.preventDefault) e.preventDefault();
           if (lyrJob !== w) return;
+          dbg("worker error: " + (e && e.message));
           w.terminate();
           lyrJob = null;
           done("worker");
@@ -3325,7 +3380,7 @@
           renderLyr();
         };
         const vocal = s.stems[0];
-        w.postMessage({ type: "run", left: vocal[0], right: vocal[1], line: s.line, duration: vocal[0].length / SR, model: { id: id }, device: device, language: LYR_LANG[store.lyrLang] || null, fallback: lang === "ja" ? "ja" : "en", fake: fake || undefined });
+        w.postMessage({ type: "run", left: vocal[0], right: vocal[1], line: s.line, duration: vocal[0].length / SR, model: { id: id }, device: device, language: LYR_LANG[store.lyrLang] || null, fallback: lang === "ja" ? "ja" : "en", fake: fake || undefined, debug: DEBUG || undefined, noContext: NO_CTX || undefined });
       }
       // "Language: Japanese (detected)": a wrong guess can be fixed in the settings
       function langNote(code, detected) {
@@ -3336,6 +3391,7 @@
         if (lyrJob) {
           lyrJob.terminate();
           lyrJob = null;
+          dbg("cancelled");
           setLyrState("");
           track("lyrics", { result: "cancel" });
           renderLyr();

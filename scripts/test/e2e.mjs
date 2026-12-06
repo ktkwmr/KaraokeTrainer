@@ -471,6 +471,30 @@ await page.waitForSelector("#saveRow", { state: "hidden" });
 }
 await context.setOffline(false);
 
+// Debug log (?debug=lyrics): shown, kept across a reload, the worker's lines come in, no lyrics in it
+{
+  const dp = await context.newPage();
+  dp.on("pageerror", (e) => errors.push("debug: " + e));
+  await dp.goto(APP + "?debug=lyrics");
+  await dp.waitForSelector("#dbgBox:not([hidden])");
+  await dp.click("#recent .open");
+  await dp.waitForSelector("#practice:not(.ghost)");
+  await dp.click("#lyrRun");
+  if (await dp.isVisible("#confirmDlg[open]")) await dp.click("#confirmOk");
+  await dp.waitForFunction(() => /done: chunks=/.test(document.querySelector("#dbgLog").textContent), null, { timeout: 20000 }).catch(() => {});
+  await dp.reload();
+  await dp.waitForSelector("#dbgBox:not([hidden])");
+  const log = await dp.textContent("#dbgLog");
+  const loads = (log.match(/--- page loaded/g) || []).length;
+  if (loads >= 2 && /job start: model=test/.test(log) && /w \+[\d.]+s test run: 8 chunks/.test(log) && /done: chunks=8/.test(log) && !/[はるのおがわ]/.test(log)) ok("debug log kept across a reload, worker lines in, no lyrics");
+  else fail("debug log: " + log);
+  await dp.close();
+  const plain = await context.newPage();
+  await plain.goto(APP);
+  if (await plain.isHidden("#dbgBox")) ok("no debug log without ?debug=lyrics"); else fail("debug log shown without the flag");
+  await plain.close();
+}
+
 // Japanese page
 const ja = await context.newPage();
 ja.on("pageerror", (e) => errors.push("ja: " + e));

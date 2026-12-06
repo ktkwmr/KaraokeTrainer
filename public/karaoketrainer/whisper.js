@@ -19,11 +19,13 @@
 // Messages from the page:
 //   { type: "run", left, right: Int16Array (44.1 kHz vocal), line: Float32Array, duration, model: { id, repo, dtype },
 //     device: "webgpu" | "wasm", language: "ja" | "en" | null (detect), fallback: "ja" | "en" (the page's language,
-//     when detecting fails), fake?: chunks (tests only) }
+//     when detecting fails), fake?: chunks (tests only), debug?: true (send "log" messages), noContext?: true (no
+//     context across pieces; with ?debug=lyrics&ctx=0) }
 // Messages to the page:
 //   { type: "progress", stage: "download", loaded, total } | { stage: "init" } | { stage: "transcribe", done, total } (seconds)
 //   { type: "done", chunks: [{ text, timestamp: [start, end], p? }] (seconds of the song; p: 0–1), words: true | false (false:
 //     only sentence timings were available, spread over the characters), language: "ja" | "en" | …, detected: bool }
+//   { type: "log", text } (only with debug: numbers, never the lyrics)
 //   { type: "error", code: "nomodel" | "offline" | "download" | "memory" | "gpu" | "run", stage, message }
 
 import { speechSegments, splitLyrics, keptSteps, wordProbs, voicedShare, dropLoops, LOW_P, HIDE_P } from "./lyrics.js";
@@ -38,6 +40,9 @@ const SR = 44100, RATE = 16000;
 // (the pointer of the C++ exception), e.g. on an iPhone
 const MEM_ERR = /memory|alloc|RangeError|abort|^(Error: )?\d+$/i;
 const post = (msg, transfer) => self.postMessage(msg, transfer || []);
+let debug = false;
+const mem = () => (self.performance && performance.memory ? " heap=" + Math.round(performance.memory.usedJSHeapSize / 1048576) + "MB" : "");
+const log = (text) => { if (debug) post({ type: "log", text: text + mem() }); };
 const fail = (message, code) => Object.assign(new Error(message), { code });
 const base = new URL(MODEL_DIR, self.location.href).href;
 
@@ -307,11 +312,14 @@ function spread(chunks) {
 
 async function run(msg) {
   let stage = "download";
+  debug = !!msg.debug;
   try {
     const segs = speechSegments(msg.line, msg.duration);
     const total = segs.reduce((a, [s, e]) => a + (e - s), 0);
+    log("segments=" + segs.length + " sung=" + total.toFixed(1) + "s longest=" + Math.max(0, ...segs.map(([s, e]) => e - s)).toFixed(1) + "s context=" + (msg.noContext ? "off" : "on"));
     if (msg.fake) {
       // Tests: the chunks given, after the same progress messages
+      log("test run: " + msg.fake.length + " chunks given");
       for (let i = 0, done = 0; i < segs.length; i++) { done += segs[i][1] - segs[i][0]; post({ type: "progress", stage: "transcribe", done, total }); await new Promise((r) => setTimeout(r, 20)); }
       post({ type: "done", chunks: msg.fake, words: true, language: msg.language || msg.fallback || "ja", detected: !msg.language });
       return;
@@ -322,7 +330,9 @@ async function run(msg) {
     progress = { loaded: 0, total: await toDownload(model), last: 0 };
     if (progress.total) post({ type: "progress", stage: "download", loaded: 0, total: progress.total });
     stage = "lib";
+    log("model " + msg.model.id + " repo=" + model.repo + " dtype=" + JSON.stringify(model.dtype) + " toDownload=" + Math.round(progress.total / 1048576) + "MB");
     const T = await import(TF_URL);
+    log("Transformers.js loaded");
     T.env.allowLocalModels = false;
     T.env.allowRemoteModels = true;
     T.env.remoteHost = base;
@@ -340,10 +350,12 @@ async function run(msg) {
       throw fail(text, MEM_ERR.test(text) ? "memory" : msg.device === "webgpu" ? "gpu" : navigator.onLine === false && progress.total ? "offline" : "run");
     }
     if (progress.total) post({ type: "progress", stage: "download", loaded: progress.total, total: progress.total });
+    log("pipeline ready (" + msg.device + ")");
     stage = "init";
     post({ type: "progress", stage: "init" });
     const audio = to16k(msg.left, msg.right);
     gate(audio, msg.line);
+    log("audio 16k: " + audio.length + " samples");
     stage = "transcribe";
     post({ type: "progress", stage: "transcribe", done: 0, total });
     // The language: chosen in the settings, or found from the singing (the page's language if that fails)
@@ -353,13 +365,16 @@ async function run(msg) {
       post({ type: "progress", stage: "detect" });
       try { language = await detectLanguage(T, asr, audio, segs); detected = !!language; } catch (err) { console.warn("Language detection failed", err); }
       if (!language) language = msg.fallback || "ja";
+      log("language " + language + (detected ? " (detected)" : " (fallback)"));
       stage = "transcribe";
     }
     post({ type: "progress", stage: "transcribe", done: 0, total, language, detected });
     const chunks = [];
     let words = true, done = 0, lastEnd = -Infinity;
-    let context = "", useContext = true;
+    let context = "", useContext = !msg.noContext, si = 0;
     for (const [s, e] of segs) {
+      si++;
+      const t0 = Date.now();
       const piece = audio.subarray(Math.floor(s * RATE), Math.min(audio.length, Math.ceil(e * RATE)));
       const opts = { task: "transcribe", language };
       let out, steps = [];
@@ -367,6 +382,7 @@ async function run(msg) {
         // With the text heard before (word timestamps only: Transformers.js strips the context from the words
         // there, not from sentence timestamps)
         const prompt = useContext ? promptIds(asr, language, context) : null;
+        log("piece " + si + "/" + segs.length + " start " + s.toFixed(1) + "–" + e.toFixed(1) + "s (" + (e - s).toFixed(1) + "s) prompt=" + (prompt ? prompt.length - 4 : 0) + " tokens");
         const call = (ids) => { steps = []; return asr(piece, { ...opts, return_timestamps: "word", logits_processor: sureList(steps), ...(ids ? { decoder_input_ids: ids } : {}) }); };
         try {
           try {
@@ -375,6 +391,7 @@ async function run(msg) {
             if (!prompt || /attention|alignment_heads|token_timestamps/i.test(String((err && err.message) || err))) throw err;
             // Something about the context failed: without it from here on
             console.warn("Recognition with the text before failed, going on without it", err);
+            log("piece " + si + " failed with the context, again without: " + String((err && err.message) || err).slice(0, 200));
             useContext = false;
             out = await call(null);
           }
@@ -387,6 +404,7 @@ async function run(msg) {
       }
       if (!words) { steps = []; out = await asr(piece, { ...opts, return_timestamps: true, logits_processor: sureList(steps) }); }
       let got = (out && out.chunks) || [];
+      log("piece " + si + " decoded: chunks=" + got.length + " steps=" + steps.length + " passes=" + steps.filter((st, i) => i === 0 || st.n <= steps[i - 1].n).length + " in " + ((Date.now() - t0) / 1000).toFixed(1) + "s");
       const probs = chunkProbs(asr, steps, got);
       got = got.map((c, i) => (probs[i] != null ? { ...c, p: probs[i] } : c));
       if (!words) got = spread(got);
@@ -404,6 +422,7 @@ async function run(msg) {
       }
       if (chunks.length) lastEnd = chunks[chunks.length - 1].timestamp[1];
       context = nextContext(context, added, msg.line);
+      { const ps = added.filter((c) => c.p != null).map((c) => c.p); log("piece " + si + " kept: words=" + added.length + " meanP=" + (ps.length ? (ps.reduce((a, b) => a + b, 0) / ps.length).toFixed(2) : "-") + " context=" + context.length + " chars"); }
       done += e - s;
       post({ type: "progress", stage: "transcribe", done, total });
     }
@@ -411,6 +430,7 @@ async function run(msg) {
     post({ type: "done", chunks, words, language, detected });
   } catch (err) {
     const text = String((err && err.message) || err);
+    log("error at " + stage + ": " + text.slice(0, 300) + " " + String((err && err.stack) || "").slice(0, 400));
     post({ type: "error", code: err.code || (MEM_ERR.test(text) ? "memory" : "run"), stage, message: text });
   }
 }
