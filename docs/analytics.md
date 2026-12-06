@@ -28,9 +28,9 @@
 | `kt_engaged` | `seconds`, `play_seconds` | ページが隠れたとき・閉じたとき。前回から、ページが見えていた秒数と音が鳴っていた秒数 |
 | `kt_open` | `kind`（拡張子）, `result`（new / saved / too-big / too-long / read-error / decode-error）, `minutes`, `take`（保存した録音があるか yes / no） | 曲のファイルを選んだとき・保存した曲を開いたとき |
 | `kt_separate` | `result`（ok / cancel / later / offline / worker / エラーのコード）, `mode`, `backend`（webgpu / wasm<スレッド数>[-safe]）, `tries`, `model_cached`, `seconds`, `minutes`, `stage` | 分離が終わったとき（失敗・中止を含む） |
-| `kt_sing` | `match`（％。判定できないと -1）, `bias`（セント）, `weak_spots`, `seconds`（声が取れた秒数）, `semis`, `tempo`, `demo`, `strict` | 歌い終わって答え合わせが出たとき |
-| `kt_lyrics` | `result`（ok / none（何も認識されず）/ cancel / later（ダウンロードの確認でキャンセル）/ offline / nomodel / paste（貼り付け）/ retry-<コード>（WebGPU で失敗して CPU でやり直す）/ worker / エラーのコード）, `mode`（モデル: turbo / small / base。paste では fit（認識済みに合わせた）/ run（先に認識））, `backend`（webgpu / wasm）, `seconds`, `minutes`, `model_cached`, `stage` | 歌詞の認識が終わったとき（失敗・中止を含む）、歌詞を貼り付けたとき。**歌詞そのもの（認識・貼り付け・修正した文字）は送らない** |
-| `kt_mp3` | `result`（ok / cancel / error）, `voice`, `original`（yes / no）, `semis`, `tempo`, `minutes` | 答え合わせの「保存（MP3）」 |
+| `kt_sing` | `seconds`（声が取れた秒数）, `semis`, `tempo`, `demo`, `strict` | 歌い終わったとき（録音を残した曲を開いたときは送らない） |
+| `kt_lyrics` | `result`（ok / none（何も認識されず）/ cancel / later（ダウンロードの確認でキャンセル）/ offline / nomodel / paste（貼り付け）/ retry-<コード>（WebGPU で失敗して CPU でやり直す）/ worker / エラーのコード）, `mode`（モデル: turbo / turbocpu / small。paste では fit（認識済みに合わせた）/ run（先に認識））, `backend`（webgpu / wasm）, `seconds`, `minutes`, `model_cached`, `stage` | 歌詞の認識が終わったとき（失敗・中止を含む）、歌詞を貼り付けたとき。**歌詞そのもの（認識・貼り付け・修正した文字）は送らない** |
+| `kt_mp3` | `result`（ok / cancel / error）, `voice`, `original`（yes / no）, `semis`, `tempo`, `minutes` | テンポの下の「保存（MP3）」（歌ったあと） |
 
 イベント名を足すときは `kt_` で始める（GA4 はドメインで 1 つなので、アプリで分けるため）。パラメーターの名前はほかのアプリと同じものを使い回す（GA4 のカスタム定義はディメンション・指標それぞれ 50 個まで）。
 
@@ -51,11 +51,10 @@ GA4 → 管理 → カスタム定義。登録しないとレポートに出な�
 | カスタム指標 | `files` | イベント・標準 |
 | カスタム指標 | `minutes` | イベント・標準 |
 | カスタム指標 | `tries` | イベント・標準 |
-| カスタム指標 | `match` | イベント・標準 |
-| カスタム指標 | `bias` | イベント・標準 |
-| カスタム指標 | `weak_spots` | イベント・標準 |
 | カスタム指標 | `semis` | イベント・標準 |
 | カスタム指標 | `tempo` | イベント・標準 |
+
+2026-12-06 まで `kt_sing` に `match`・`bias`・`weak_spots`（答え合わせの一致率・平均のズレ・ズレた区間の数）も送っていた。答え合わせからこれらを外したので送らない。GA4 のカスタム指標 `match`・`bias`・`weak_spots` は、ほかのアプリで使っていなければアーカイブしてよい。
 
 ## 確かめ方
 

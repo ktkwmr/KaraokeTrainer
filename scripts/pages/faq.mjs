@@ -48,15 +48,15 @@ const EN = [
   },
   {
     q: "My line is drawn later than the melody.",
-    a: "Every device takes a little time to play sound and to hear the microphone; Bluetooth headphones take more. After you sing, move “Delay correction” on the results until your line sits on the melody (your line, the score, and what you hear move with it, and your next takes use it too), or press “Measure the delay” there and say “ta” with each beep.",
+    a: "Every device takes a little time to play sound and to hear the microphone; Bluetooth headphones take more. It depends on your device and headphones, not on the song: press “Measure the delay” (in the song panel, above “My vocal range”) with your headphones on and say “ta” with each beep, and measure again when you change headphones. To fine-tune, move the slider under the button after you sing until your line sits on the melody (the take on screen moves with it, and your next takes use it too).",
   },
   {
     q: "The grey line is missing or wrong in some places.",
     a: "The melody line is made from the separated vocals. Backing vocals, harmonies, rap or spoken parts, and very breathy or distorted singing can give a wrong or missing line there, and some of the accompaniment can stay in the vocals. Use it as a guide.",
   },
   {
-    q: "Is the percentage a score?",
-    a: "It is a rough guide, not a score: the share of the melody whose notes you sang on pitch (their bar turned green; a long note counts more than a short one), counted only where the original singer sings and you sang. The list of parts that went off, and listening to your recording, tell you more.",
+    q: "Why is there no score?",
+    a: "The melody you are compared with is made by AI from the separated vocals, so it can be wrong in places, and a number made from it and your singing would not be a fair answer: 100% would not always mean right. So the app shows your line over the melody (bars you sang on pitch turn green) and lets you listen to your recording with the song, and leaves the judgement to your eyes and ears.",
   },
   {
     q: "Is my recording saved?",
@@ -128,15 +128,15 @@ const JA = [
   },
   {
     q: "自分の線がメロディより遅れて描かれます。",
-    a: "どの端末でも、音を出すのとマイクで聞くのに少し時間がかかり、Bluetooth のヘッドホンではさらに遅れます。歌ったあと、答え合わせの「遅延の補正」を線がメロディに重なるまで動かすか（線・判定・聞こえる音も一緒に動き、次に歌うときもこの値を使います）、そこにある「遅延を測る」を押して「ピッ」に合わせて「タッ」と声を出してください。",
+    a: "どの端末でも、音を出すのとマイクで聞くのに少し時間がかかり、Bluetooth のヘッドホンではさらに遅れます。遅れは曲ではなく端末とヘッドホンで決まります。曲の欄の「マイ音域」の上にある「遅延を測る」を、ヘッドホンをつけて押し、「ピッ」に合わせて「タッ」と声を出してください。ヘッドホンを替えたら測り直します。微調整は、歌ったあとにボタンの下のスライダーを線がメロディに重なるまで動かします（画面の録音も一緒に動き、次に歌うときもこの値を使います）。",
   },
   {
     q: "グレーの線がないところや、おかしいところがあります。",
     a: "メロディの線は、分離したボーカルから作っています。コーラスやハモリ、ラップやセリフ、息の多い声やひずませた声のところでは、線がずれたり欠けたりすることがあり、伴奏の一部がボーカルに残ることもあります。目安としてお使いください。",
   },
   {
-    q: "パーセントは点数ですか？",
-    a: "点数ではなく、おおまかな目安です。原曲の歌手が歌っていて、あなたも歌った部分のうち、音程が合っていた（バーが緑になった）音の割合です。長い音ほど大きく数えます。ズレが大きかったところの一覧や、録音の聴き比べのほうが、多くのことがわかります。",
+    q: "点数が出ないのはなぜですか？",
+    a: "比べる相手のメロディは、分離したボーカルから AI で作っているので、ところどころ間違うことがあります。それとあなたの歌を比べた数字は正しい答えになるとは限らず、100%が正解とも限りません。そのため、メロディに重なった自分の線（音程が合っていたバーは緑）と、曲と一緒に聴ける録音を出して、判断はあなたの目と耳に任せています。",
   },
   {
     q: "録音は保存されますか？",
