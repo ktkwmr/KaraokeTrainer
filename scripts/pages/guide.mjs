@@ -14,7 +14,7 @@ export default {
     heading: "How to use Karaoke Trainer",
     nav: "How to use (guide)",
     description:
-      "Step-by-step guide to Karaoke Trainer: load a song file, turn the vocals down, sing and see your pitch over the original melody, read the results, sing the parts that went off again, change the key, and find a key for your vocal range.",
+      "Step-by-step guide to Karaoke Trainer: load a song file, turn the vocals down, sing and see your pitch over the original melody, listen back to your recording, change the key, and find a key for your vocal range.",
     body: () => `
 <p class="lead">Karaoke Trainer shows the original singer's melody as note bars, as on a karaoke machine, and draws your pitch over them while you sing, so you can see where you went flat or sharp. This guide walks through each part of the screen.</p>
 
@@ -23,7 +23,7 @@ export default {
   <li><a href="#song">Loading a song</a></li>
   <li><a href="#roll">Reading the melody line</a></li>
   <li><a href="#sing">Singing</a></li>
-  <li><a href="#results">Looking back: how you sang</a></li>
+  <li><a href="#results">Looking back</a></li>
   <li><a href="#practice">Vocal volume and key</a></li>
   <li><a href="#range">Finding your key (optional)</a></li>
   <li><a href="#settings">Settings: how strict, microphone</a></li>
@@ -35,7 +35,7 @@ export default {
 <ol>
   <li><b>Load a song.</b> Tap “Choose a song file” and pick a song you have (MP3, WAV, M4A, FLAC…, or a video such as MP4). Wait until the bar is full.</li>
   <li><b>Put on headphones and press “Sing”.</b> The song starts and your pitch is drawn over the grey melody bars.</li>
-  <li><b>Press “Stop singing”.</b> See how much was on pitch, and tap a part that went off to sing it again.</li>
+  <li><b>Press “Stop singing”.</b> Look at your line over the melody, and listen to your recording with the song.</li>
 </ol>
 <p>No song at hand? Press <b>“Try the demo song”</b>: a short song made for this app, which needs no download.</p>
 
@@ -76,22 +76,21 @@ export default {
   <li><b>Sing along.</b> Your line appears as you sing.</li>
   <li><b>Press “Stop singing”</b> (or pause, or let the song end) to see how you sang.</li>
 </ol>
-<p><b>Octaves:</b> many people sing a song an octave lower or higher than the original singer (a man singing a song by a woman, for example). That counts as on pitch. The app finds your octave in the first seconds you sing and draws your line next to the melody; the octave is only where your line is drawn, not part of the score.</p>
+<p><b>Octaves:</b> many people sing a song an octave lower or higher than the original singer (a man singing a song by a woman, for example). That counts as on pitch. The app finds your octave in the first seconds you sing and draws your line next to the melody; the octave is only where your line is drawn, not part of the judging.</p>
 
-<h2 id="results">Looking back: how you sang</h2>
+<h2 id="results">Looking back</h2>
 <figure class="shot">
-  ${img("en", "results", "How you sang: the share of the time on pitch, the average in cents (a minus sign for lower), and a list of the parts that went off, each with its time and how many cents low or high. Below, buttons to compare the original vocal and my voice, to save my singing with the song (MP3) or my voice only (WAV), and to delete my voice, with a note that the MP3 is for personal use only.")}
+  ${img("en", "results", "How you sang: the delay correction slider with “Measure the delay”, and “Save (MP3)” with a note that the MP3 is for personal use only.")}
   <figcaption>After singing the demo song (a take of the demo song is not kept on this device).</figcaption>
 </figure>
 <ul>
-  <li><b>On pitch</b> – the share of the melody you sang on pitch: the notes whose bar turned green, a long note counting more than a short one. It counts only where the original singer sings and you sang, so pauses do not count against you.</li>
-  <li><b>Average</b> – whether you tend to be higher (+) or lower (−) than the melody, in cents.</li>
-  <li><b>Where it went off</b> – the phrases that were furthest off, with how far and in which direction. <b>Tap one</b> and the song plays from a second before that phrase, so you can sing it again right away.</li>
+  <li><b>Your line stays</b> over the melody, with the bars you sang on pitch filled in green, so you can scroll back and see where you went flat or sharp. To sing a part again, scroll or seek there and press “Sing”.</li>
   <li><b>Listen again</b> – while the results are open, ▶ plays your recording with the song, and a “My voice” slider appears under “Vocal” and “Accompaniment”, so you can set each volume and mute each one. The vocal and accompaniment stay as you set them for singing: if you sang with the vocal muted, you hear your voice in its place; turn it on to hear both. The same buttons are used the next time you sing.</li>
-  <li><b>Delay correction</b> – every device takes a moment to play the sound and to hear the microphone (Bluetooth headphones much more), and the app subtracts this delay. If your line sits to the right of the grey bars even though you sang in time (your voice sounds behind the accompaniment), make the value larger; if to the left, smaller. Your line, the numbers, what you hear, and the saved files move with it, and your next takes use the new value too. To measure it instead, press <b>“Measure the delay”</b> with your headphones on and say “ta” with each of the 8 beeps.</li>
-  <li><b>Your last take is kept</b> on this device with the song, by itself, and opens with the song next time: its results, your line and your voice are there right away. Only the last take of each song is kept: singing again replaces it. <b>“Delete the recording”</b> at the right end of the “Sing” row deletes it (the song stays).</li>
+  <li><b>Delay correction</b> – every device takes a moment to play the sound and to hear the microphone (Bluetooth headphones much more), and the app subtracts this delay. If your line sits to the right of the grey bars even though you sang in time (your voice sounds behind the accompaniment), make the value larger; if to the left, smaller. Your line, the green bars, what you hear, and the saved files move with it, and your next takes use the new value too. To measure it instead, press <b>“Measure the delay”</b> with your headphones on and say “ta” with each of the 8 beeps.</li>
+  <li><b>Your last take is kept</b> on this device with the song, by itself, and opens with the song next time: your line and your voice are there right away. Only the last take of each song is kept: singing again replaces it. <b>“Delete the recording”</b> at the right end of the “Sing” row deletes it (the song stays).</li>
   <li><b>Save (MP3)</b> saves the mix you hear as one MP3 file (192 kbps): the vocal, the accompaniment and your voice at their volumes and mutes, in the key and tempo you hear. It covers the whole song. Mute “My voice” to save just the song in your key and tempo.</li>
 </ul>
+<p>The app shows no score or percentage. The melody line is made by AI from the separated vocals, so it can be wrong in places, and a number made from it and your singing would not be a fair answer. Use your line and your own ears instead.</p>
 <div class="note"><p><b>The MP3 is for your personal use only.</b> It contains the song, and the rights to the song belong to its rights holders. Use it to listen back to your own practice, and do not upload it to video or social media sites, send it to others, or distribute it. The app asks you to confirm this each time, and writes it into the file's tag (comment).</p></div>
 <p>The numbers are a guide for practice, not a score. The line and the list tell you more: where you go flat at the end of a long note, which jump you overshoot, which phrase starts late.</p>
 
@@ -137,7 +136,7 @@ export default {
     heading: "Karaoke Trainer の使い方",
     nav: "使い方ガイド",
     description:
-      "Karaoke Trainer の使い方。曲のファイルを読み込み、ボーカルを小さくして、歌うと原曲のメロディに自分の音程が重なって表示されます。答え合わせの見方、ズレたところの歌い直し、キー変更、音域からおすすめキーを出す方法まで。",
+      "Karaoke Trainer の使い方。曲のファイルを読み込み、ボーカルを小さくして、歌うと原曲のメロディに自分の音程が重なって表示されます。答え合わせ（自分の線と録音の聴き直し）、キー変更、音域からおすすめキーを出す方法まで。",
     body: () => `
 <p class="lead">Karaoke Trainer は、原曲の歌手のメロディをカラオケのような音のバーで表示し、歌っている間あなたの音程をその上に描きます。どこで高すぎたか、低すぎたかが目でわかります。このガイドでは、画面の各部分を順に説明します。</p>
 
@@ -158,7 +157,7 @@ export default {
 <ol>
   <li><b>曲を読み込む。</b>「曲のファイルを選ぶ」を押して、手持ちの曲（MP3、WAV、M4A、FLAC など。MP4 などの動画も可）を選びます。バーがいっぱいになるまで待ちます。</li>
   <li><b>ヘッドホンをつけて「歌う」を押す。</b>曲が始まり、グレーのメロディのバーの上にあなたの音程が描かれます。</li>
-  <li><b>「歌うのをやめる」を押す。</b>音程が合っていた割合を確認し、ズレたところをタップして歌い直します。</li>
+  <li><b>「歌うのをやめる」を押す。</b>メロディに重なった自分の線を見て、録音を曲と一緒に聴き直します。</li>
 </ol>
 <p>手元に曲がなければ、<b>「デモ曲で試す」</b>を押してください。このアプリのために作った短い曲で、ダウンロードも不要です。</p>
 
@@ -199,22 +198,21 @@ export default {
   <li><b>一緒に歌います。</b>歌うとあなたの線が描かれます。</li>
   <li><b>「歌うのをやめる」を押す</b>（一時停止する、曲が終わる、でも同じ）と答え合わせが出ます。</li>
 </ol>
-<p><b>オクターブについて：</b>原曲の歌手より1オクターブ低く（または高く）歌うことはよくあります（男性が女性の曲を歌う場合など）。これは正解として判定します。歌いはじめの数秒であなたのオクターブを判定し、メロディの隣に線を描きます。オクターブは線を描く高さを決めるだけで、点数には関係しません。</p>
+<p><b>オクターブについて：</b>原曲の歌手より1オクターブ低く（または高く）歌うことはよくあります（男性が女性の曲を歌う場合など）。これは正解として判定します。歌いはじめの数秒であなたのオクターブを判定し、メロディの隣に線を描きます。オクターブは線を描く高さを決めるだけで、判定には関係しません。</p>
 
 <h2 id="results">答え合わせ</h2>
 <figure class="shot">
-  ${img("ja", "results", "答え合わせの画面。音程が合っていた割合、平均のズレ（セント。低めはマイナス）、ズレが大きかったところの一覧（時間と、何セント低いか高いか）。下に、原曲のボーカルと自分の声の聴き比べと、曲と一緒に保存（MP3）・自分の声だけ保存（WAV）・自分の声を削除のボタン、MP3 は個人の練習用だけという注意書き。")}
+  ${img("ja", "results", "答え合わせの画面。遅延の補正のスライダーと「遅延を測る」、「保存（MP3）」のボタンと、MP3 は個人の練習用だけという注意書き。")}
   <figcaption>デモ曲を歌ったあと（デモ曲の録音は端末に残りません）。</figcaption>
 </figure>
 <ul>
-  <li><b>音程が合っていた</b> ― メロディのうち、音程が合っていた（バーが緑になった）音の割合です。長い音ほど大きく数えます。原曲の歌手が歌っていて、あなたも歌った部分だけで数えるので、休んだところは減点になりません。</li>
-  <li><b>平均</b> ― メロディより高め（＋）か低め（−）かの傾向（セント）。</li>
-  <li><b>ズレが大きかったところ</b> ― 一番ズレたフレーズと、どれだけ・どちらにズレたか。<b>タップすると</b>、そのフレーズの1秒前から曲が流れるので、すぐに歌い直せます。</li>
+  <li><b>自分の線が残ります</b>。メロディに重なったまま、音程が合っていたバーは緑に塗られているので、戻って見れば、どこで高すぎたか・低すぎたかがわかります。歌い直すときは、そこまでスクロールかシークして「歌う」を押します。</li>
   <li><b>聴き直す</b> ― 答え合わせを開いている間は、▶ で録音した自分の声が曲と一緒に流れ、「ボーカル」「伴奏」の下に「自分の声」のスライダーが出て、それぞれの音量とミュートを別々に変えられます。ボーカル・伴奏は歌ったときの設定のままです。ボーカルをミュートして歌ったなら自分の声がその代わりに聞こえ、オンにすると重ねて聴けます。ここで変えた設定は次に歌うときにもそのまま使います。</li>
-  <li><b>遅延の補正</b> ― どの端末でも、音を出すのとマイクで聞くのに少し時間がかかり（Bluetooth のヘッドホンではずっと長くなります）、アプリはこの遅れを差し引いて線を描きます。合わせて歌ったのに線がグレーのバーより右にある（声が伴奏より遅れて聞こえる）ときは値を大きく、左にあるときは小さくします。線・数字・聞こえる音・保存するファイルが一緒に動き、次に歌うときもこの値を使います。<b>「遅延を測る」</b>を押し、ヘッドホンをつけて8回の「ピッ」に合わせて「タッ」と声を出せば、測って合わせることもできます。</li>
-  <li><b>直前の録音は自動で残ります</b>（曲と一緒にこの端末に保存）。次にその曲を開くと一緒に開き、答え合わせを見たり聴き直したりできます。残るのは各曲の直前の1回分だけで、もう一度歌うと置き換わります。「歌う」の列の右端の<b>「録音を削除」</b>で消せます（曲は残ります）。</li>
+  <li><b>遅延の補正</b> ― どの端末でも、音を出すのとマイクで聞くのに少し時間がかかり（Bluetooth のヘッドホンではずっと長くなります）、アプリはこの遅れを差し引いて線を描きます。合わせて歌ったのに線がグレーのバーより右にある（声が伴奏より遅れて聞こえる）ときは値を大きく、左にあるときは小さくします。線・緑のバー・聞こえる音・保存するファイルが一緒に動き、次に歌うときもこの値を使います。<b>「遅延を測る」</b>を押し、ヘッドホンをつけて8回の「ピッ」に合わせて「タッ」と声を出せば、測って合わせることもできます。</li>
+  <li><b>直前の録音は自動で残ります</b>（曲と一緒にこの端末に保存）。次にその曲を開くと一緒に開き、線を見たり聴き直したりできます。残るのは各曲の直前の1回分だけで、もう一度歌うと置き換わります。「歌う」の列の右端の<b>「録音を削除」</b>で消せます（曲は残ります）。</li>
   <li><b>保存（MP3）</b>で、聞こえているとおりのミックス（ボーカル・伴奏・自分の声の音量とミュート、キーとテンポのとおり）を 1 つの MP3 ファイル（192 kbps）にします。保存するのは曲の全体です。「自分の声」をミュートすれば、選んだキー・テンポの曲だけを保存できます。</li>
 </ul>
+<p>点数や一致率は出しません。メロディの線は分離したボーカルから AI で作っているので、ところどころ間違うことがあり、それとあなたの歌を比べた数字は正しい答えになるとは限らないためです。自分の線と自分の耳で確かめてください。</p>
 <div class="note"><p><b>MP3 は個人の練習用にだけ使ってください。</b>曲が入っていて、曲の権利は権利者にあります。自分の練習を聴き返すためだけに使い、動画サイトや SNS への投稿、ほかの人に送ること、配布はしないでください。保存のたびに確認が出て、ファイルのタグ（コメント）にも書き込まれます。</p></div>
 <p>数字は練習の目安で、点数ではありません。線と一覧のほうが多くを教えてくれます。伸ばした音の終わりで下がる、跳ぶ音で行き過ぎる、歌い出しが遅れる、といったクセが見えてきます。</p>
 

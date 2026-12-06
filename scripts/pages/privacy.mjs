@@ -12,7 +12,7 @@ const JSDELIVR = "https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net";
 export default {
   slug: "privacy",
   schemaType: "WebPage",
-  modified: "2026-11-28",
+  modified: "2026-12-06",
   en: {
     title: "Privacy Policy",
     heading: "Privacy policy",
@@ -81,7 +81,7 @@ export default {
   <li>the buttons and links tapped, and the settings changed (by name, and for settings their value, such as “Key: −2” or “Tempo: 90%”);</li>
   <li>how long music was played;</li>
   <li>the kind and length of the song file opened (such as “MP3, 4.2 minutes”), and how the separation went (how long it took, which processing was used, or the kind of error);</li>
-  <li>for each take you sing: how long your voice was heard, the key and tempo, how well your pitch matched (the percentage and the average offset shown in the results), and the number of off sections;</li>
+  <li>for each take you sing: how long your voice was heard, the key and tempo, and the judging strictness setting;</li>
   <li>whether a song was saved as MP3, and with which parts;</li>
 </ul>
 <p>File names, song titles, the music itself, and your voice are never sent. The data is sent to Google from Cloudflare's servers (your browser does not connect to Google), with the end of your IP address removed. Google signals and advertising features are turned off, and the data is kept for 14 months. See <a href="${GOOGLE_PARTNERS}" rel="noopener">how Google uses information from sites that use its services</a>.</p>
@@ -95,7 +95,7 @@ export default {
 
 <h2 id="changes">8. Changes to this policy</h2>
 <p>We may update this policy when the site changes, for example when we add or remove a service. The updated policy applies from the time it is posted on this page.</p>
-<p>Effective: November 21, 2026 (updated November 22, 2026: saving your singing with the song as MP3, and the lamejs download for it; video files, of which only the sound is used; updated November 23, 2026: your last take of each song is kept on your device by itself; updated November 28, 2026: Google Analytics through Cloudflare Zaraz, only with your consent)</p>
+<p>Effective: November 21, 2026 (updated November 22, 2026: saving your singing with the song as MP3, and the lamejs download for it; video files, of which only the sound is used; updated November 23, 2026: your last take of each song is kept on your device by itself; updated November 28, 2026: Google Analytics through Cloudflare Zaraz, only with your consent; updated December 6, 2026: the results of a take (the percentage on pitch and the off sections) are no longer shown or recorded)</p>
 `,
   },
   ja: {
@@ -166,7 +166,7 @@ export default {
   <li>押したボタンやリンク、変えた設定（名前と、設定はその値。「キー：−2」「テンポ：90%」など）</li>
   <li>再生した時間</li>
   <li>開いた曲のファイルの種類と長さ（「MP3・4.2 分」など）、分離の結果（かかった時間、使った処理、エラーの種類）</li>
-  <li>歌うごとに、声が取れた時間、キーとテンポ、音程の合い方（答え合わせに出る割合と平均のズレ）、ズレた区間の数</li>
+  <li>歌うごとに、声が取れた時間、キーとテンポ、判定の厳しさの設定</li>
   <li>MP3 で保存したかと、入れたパート</li>
 </ul>
 <p>ファイル名・曲名、曲そのもの、あなたの声は送りません。データは Cloudflare のサーバーから IP アドレスの末尾を削って Google に送り、お使いのブラウザが Google に直接つながることはありません。Google シグナルと広告の機能は使わず、データの保持期間は 14 か月です。Google によるデータの使われ方は<a href="${GOOGLE_PARTNERS}" rel="noopener">Google のサービスを使用するサイトやアプリから収集した情報の Google による使用</a>をご覧ください。</p>
@@ -180,7 +180,7 @@ export default {
 
 <h2 id="changes">8. 改定</h2>
 <p>サービスの追加・終了など本サイトの変更に合わせて、本ポリシーを改定することがあります。改定後のポリシーは、このページに掲載した時点から適用されます。</p>
-<p>制定日：2026 年 11 月 21 日（2026 年 11 月 22 日改定：歌を曲と一緒に MP3 で保存する機能と、そのための lamejs のダウンロードを追加。動画ファイルの読み込み（音声だけを使う）を追加。2026 年 11 月 23 日改定：各曲の直前の録音を自動で端末に保存。2026 年 11 月 28 日改定：同意した場合に限り Cloudflare Zaraz を通じて Google アナリティクスを使用）</p>
+<p>制定日：2026 年 11 月 21 日（2026 年 11 月 22 日改定：歌を曲と一緒に MP3 で保存する機能と、そのための lamejs のダウンロードを追加。動画ファイルの読み込み（音声だけを使う）を追加。2026 年 11 月 23 日改定：各曲の直前の録音を自動で端末に保存。2026 年 11 月 28 日改定：同意した場合に限り Cloudflare Zaraz を通じて Google アナリティクスを使用。2026 年 12 月 6 日改定：歌ったあとの結果（音程が合っていた割合・ズレた区間）の表示と記録をやめた）</p>
 `,
   },
 };
