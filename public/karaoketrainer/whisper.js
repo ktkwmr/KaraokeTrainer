@@ -12,11 +12,12 @@
 //
 // Messages from the page:
 //   { type: "run", left, right: Int16Array (44.1 kHz vocal), line: Float32Array, duration, model: { id, repo, dtype },
-//     device: "webgpu" | "wasm", language: "japanese" | "english" | null (auto), fake?: chunks (tests only) }
+//     device: "webgpu" | "wasm", language: "ja" | "en" | null (detect), fallback: "ja" | "en" (the page's language,
+//     when detecting fails), fake?: chunks (tests only) }
 // Messages to the page:
 //   { type: "progress", stage: "download", loaded, total } | { stage: "init" } | { stage: "transcribe", done, total } (seconds)
 //   { type: "done", chunks: [{ text, timestamp: [start, end] }] (seconds of the song), words: true | false (false:
-//     only sentence timings were available, spread over the characters) }
+//     only sentence timings were available, spread over the characters), language: "ja" | "en" | …, detected: bool }
 //   { type: "error", code: "nomodel" | "offline" | "download" | "memory" | "gpu" | "run", stage, message }
 
 import { speechSegments, splitLyrics } from "./lyrics.js";
@@ -145,6 +146,41 @@ async function toDownload(model) {
   return total;
 }
 
+// ---------- Language ----------
+// Transformers.js has no language detection: without a language it transcribes as English, which turns a
+// Japanese song into made-up English. So the language is found here as Whisper itself does: the encoder hears up to
+// DETECT_SEGS sung parts, the decoder is given only the start token, and the language token it scores highest
+// (summed over the parts) wins.
+const DETECT_SEGS = 3;
+async function detectLanguage(T, asr, audio, segs) {
+  const cfg = asr.model.generation_config || {};
+  const langs = cfg.lang_to_id;
+  if (!cfg.is_multilingual || !langs || cfg.decoder_start_token_id == null) return null;
+  // The longest sung parts hear the most words
+  const pick = segs.slice().sort((a, b) => (b[1] - b[0]) - (a[1] - a[0])).slice(0, DETECT_SEGS);
+  const score = new Map();
+  for (const [s, e] of pick) {
+    const piece = audio.subarray(Math.floor(s * RATE), Math.min(audio.length, Math.ceil(e * RATE)));
+    const { input_features } = await asr.processor(piece);
+    const ids = new T.Tensor("int64", BigInt64Array.from([BigInt(cfg.decoder_start_token_id)]), [1, 1]);
+    const out = await asr.model({ input_features, decoder_input_ids: ids });
+    const logits = out.logits, vocab = logits.dims[logits.dims.length - 1];
+    const row = logits.data.subarray ? logits.data.subarray(logits.data.length - vocab) : Array.from(logits.data).slice(-vocab);
+    // Softmax over the language tokens only
+    const entries = Object.entries(langs);
+    let max = -Infinity;
+    for (const [, id] of entries) max = Math.max(max, Number(row[id]));
+    let sum = 0;
+    const p = entries.map(([tok, id]) => { const v = Math.exp(Number(row[id]) - max); sum += v; return [tok, v]; });
+    for (const [tok, v] of p) score.set(tok, (score.get(tok) || 0) + v / sum);
+    for (const v of Object.values(out)) { try { if (v && v.dispose) v.dispose(); } catch (e) {} }
+  }
+  let best = null, bestV = -1;
+  for (const [tok, v] of score) if (v > bestV) { bestV = v; best = tok; }
+  const m = best && /^<\|(.+)\|>$/.exec(best);
+  return m ? m[1] : null;
+}
+
 // ---------- Recognition ----------
 // Sentence timings only (a model without word timestamps): each sentence spread over its characters / words
 function spread(chunks) {
@@ -173,7 +209,7 @@ async function run(msg) {
     if (msg.fake) {
       // Tests: the chunks given, after the same progress messages
       for (let i = 0, done = 0; i < segs.length; i++) { done += segs[i][1] - segs[i][0]; post({ type: "progress", stage: "transcribe", done, total }); await new Promise((r) => setTimeout(r, 20)); }
-      post({ type: "done", chunks: msg.fake, words: true });
+      post({ type: "done", chunks: msg.fake, words: true, language: msg.language || msg.fallback || "ja", detected: !msg.language });
       return;
     }
     await loadManifest();
@@ -205,12 +241,21 @@ async function run(msg) {
     const audio = to16k(msg.left, msg.right);
     stage = "transcribe";
     post({ type: "progress", stage: "transcribe", done: 0, total });
+    // The language: chosen in the settings, or found from the singing (the page's language if that fails)
+    let language = msg.language || null, detected = false;
+    if (!language) {
+      stage = "detect";
+      post({ type: "progress", stage: "detect" });
+      try { language = await detectLanguage(T, asr, audio, segs); detected = !!language; } catch (err) { console.warn("Language detection failed", err); }
+      if (!language) language = msg.fallback || "ja";
+      stage = "transcribe";
+    }
+    post({ type: "progress", stage: "transcribe", done: 0, total, language, detected });
     const chunks = [];
     let words = true, done = 0, lastEnd = -Infinity;
     for (const [s, e] of segs) {
       const piece = audio.subarray(Math.floor(s * RATE), Math.min(audio.length, Math.ceil(e * RATE)));
-      const opts = { task: "transcribe" };
-      if (msg.language) opts.language = msg.language;
+      const opts = { task: "transcribe", language };
       let out;
       if (words) {
         try {
@@ -238,7 +283,7 @@ async function run(msg) {
       post({ type: "progress", stage: "transcribe", done, total });
     }
     try { await asr.dispose(); } catch (e) {}
-    post({ type: "done", chunks, words });
+    post({ type: "done", chunks, words, language, detected });
   } catch (err) {
     const text = String((err && err.message) || err);
     post({ type: "error", code: err.code || (/memory|alloc/i.test(text) ? "memory" : "run"), stage, message: text });

@@ -436,7 +436,7 @@
               <div class="setrow">
                 <label class="label" for="lyrLang" data-i18n="lyr.lang">言語</label>
                 <select class="sel" id="lyrLang">
-                  <option value="auto" data-i18n="lyr.lang.auto">自動</option>
+                  <option value="auto" data-i18n="lyr.lang.auto">自動判定</option>
                   <option value="japanese" data-i18n="lyr.lang.japanese">日本語</option>
                   <option value="english" data-i18n="lyr.lang.english">英語</option>
                 </select>
@@ -840,7 +840,7 @@
           "lyr.opts": "Recognition settings",
           "lyr.model": "Model",
           "lyr.lang": "Language",
-          "lyr.lang.auto": "Detect",
+          "lyr.lang.auto": "Detect from the singing",
           "lyr.lang.japanese": "Japanese",
           "lyr.lang.english": "English",
           "lyr.m.auto": "Automatic ({name})",
@@ -864,6 +864,9 @@
           "lyr.st.download": "Downloading the lyrics model… {pct}% ({got} / {mb} MB)",
           "lyr.st.lib": "Loading the speech recognition…",
           "lyr.st.init": "Preparing the speech recognition…",
+          "lyr.st.detect": "Finding the language of the singing…",
+          "lyr.st.lang": "Language: {name}.",
+          "lyr.st.langAuto": "Language: {name} (detected; if wrong, choose it in “Recognition settings” and recognize again).",
           "lyr.st.run": "Recognizing the lyrics… {pct}%",
           "lyr.st.done": "{n} words on the timeline. Recognized lyrics are a draft.",
           "lyr.st.fitted": "The pasted lyrics are fitted to the singing ({n} words).",
@@ -1139,7 +1142,7 @@
           "lyr.opts": "認識の設定",
           "lyr.model": "モデル",
           "lyr.lang": "言語",
-          "lyr.lang.auto": "自動",
+          "lyr.lang.auto": "自動判定",
           "lyr.lang.japanese": "日本語",
           "lyr.lang.english": "英語",
           "lyr.m.auto": "自動（{name}）",
@@ -1163,6 +1166,9 @@
           "lyr.st.download": "歌詞のモデルをダウンロードしています… {pct}%（{got} / {mb} MB）",
           "lyr.st.lib": "音声認識を読み込んでいます…",
           "lyr.st.init": "音声認識を準備しています…",
+          "lyr.st.detect": "歌の言語を判定しています…",
+          "lyr.st.lang": "言語：{name}。",
+          "lyr.st.langAuto": "言語：{name}（自動判定。違うときは「認識の設定」で言語を選んで再解析してください）。",
           "lyr.st.run": "歌詞を認識しています… {pct}%",
           "lyr.st.done": "{n} 語をタイムラインに並べました。認識結果は下書きです。",
           "lyr.st.fitted": "貼り付けた歌詞を歌に合わせて並べました（{n} 語）。",
@@ -3150,6 +3156,7 @@
       const LANE_H = 44;       // px: the lyrics lane under the notes (the roll grows by as much: .rollwrap.lyr)
       const UNDO_MAX = 30;
       const LYR_MODELS = ["turbo", "small", "base"];
+      const LYR_LANG = { japanese: "ja", english: "en" }; // the settings' language → Whisper's language code ("auto": found by whisper.js)
       let lyMod = null, lyModP = null; // lyrics.js
       let lyrics = null;       // { words: [{ t, s, e, br }], asr: [{ t, s, e }] | null, text, source: "asr" | "paste", model, lang, edited }
       let lyrUndo = [];        // earlier words (JSON), newest last
@@ -3339,7 +3346,7 @@
         setLyrState(notice || t("lyr.st.prep"));
         renderLyr();
         const done = function (result, extra) { track("lyrics", Object.assign({ result: result, mode: id || "test", backend: device, seconds: Math.round((Date.now() - t0) / 1000), minutes: minutesOf(s.duration || 0) }, extra || {})); };
-        let downloaded = false;
+        let downloaded = false, heard = "";
         w.onmessage = async function (e) {
           const msg = e.data;
           if (lyrJob !== w) return;
@@ -3347,8 +3354,11 @@
             if (msg.stage === "download" && msg.total) {
               downloaded = true;
               setLyrState(t("lyr.st.download", { pct: Math.floor((msg.loaded / msg.total) * 100), got: Math.round(msg.loaded / 1048576), mb: mbOf(msg.total) }));
-            } else if (msg.stage === "lib" || msg.stage === "init") setLyrState(t("lyr.st." + msg.stage));
-            else if (msg.stage === "transcribe") setLyrState(t("lyr.st.run", { pct: msg.total ? Math.floor((msg.done / msg.total) * 100) : 0 }));
+            } else if (msg.stage === "lib" || msg.stage === "init" || msg.stage === "detect") setLyrState(t("lyr.st." + msg.stage));
+            else if (msg.stage === "transcribe") {
+              if (msg.language) heard = msg.language;
+              setLyrState(t("lyr.st.run", { pct: msg.total ? Math.floor((msg.done / msg.total) * 100) : 0 }) + (heard ? " " + langNote(heard, msg.detected) : ""));
+            }
             return;
           }
           w.terminate();
@@ -3356,13 +3366,13 @@
           if (msg.type === "done") {
             const L = await lyricsMod();
             const asr = L.cleanChunks(msg.chunks, s.line, s.stems[0][0].length / SR);
-            const rec = { words: buildWords(L, s, asr, text), asr: asr, text: text || "", source: text ? "paste" : "asr", model: id || "test", lang: store.lyrLang, edited: false };
+            const rec = { words: buildWords(L, s, asr, text), asr: asr, text: text || "", source: text ? "paste" : "asr", model: id || "test", lang: msg.language || store.lyrLang, edited: false };
             await saveLyrics(s.hash, rec);
             done(rec.words.length ? "ok" : "none", { model_cached: downloaded ? "no" : "yes" });
             if (song !== s) return;
             if (lyrics) pushUndo();
             lyrics = rec;
-            setLyrState(!rec.words.length ? t("lyr.st.none") : (text ? t("lyr.st.fitted", { n: rec.words.length }) : t("lyr.st.done", { n: rec.words.length })) + (msg.words === false ? " " + t("lyr.st.wordsOnly") : ""));
+            setLyrState(!rec.words.length ? t("lyr.st.none") : (text ? t("lyr.st.fitted", { n: rec.words.length }) : t("lyr.st.done", { n: rec.words.length })) + (msg.language ? " " + langNote(msg.language, msg.detected) : "") + (msg.words === false ? " " + t("lyr.st.wordsOnly") : ""));
             renderLyr();
             return;
           }
@@ -3388,7 +3398,12 @@
           renderLyr();
         };
         const vocal = s.stems[0];
-        w.postMessage({ type: "run", left: vocal[0], right: vocal[1], line: s.line, duration: vocal[0].length / SR, model: { id: id }, device: device, language: store.lyrLang === "auto" ? null : store.lyrLang, fake: fake || undefined });
+        w.postMessage({ type: "run", left: vocal[0], right: vocal[1], line: s.line, duration: vocal[0].length / SR, model: { id: id }, device: device, language: LYR_LANG[store.lyrLang] || null, fallback: lang === "ja" ? "ja" : "en", fake: fake || undefined });
+      }
+      // "Language: Japanese (detected)": a wrong guess can be fixed in the settings
+      function langNote(code, detected) {
+        const name = code === "ja" || code === "en" ? t("lyr.lang." + (code === "ja" ? "japanese" : "english")) : code;
+        return t(detected ? "lyr.st.langAuto" : "lyr.st.lang", { name: name });
       }
       $("lyrRun").addEventListener("click", async function () {
         if (lyrJob) {
