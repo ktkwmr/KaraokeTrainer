@@ -199,7 +199,8 @@
     .kara .next { min-height: 1.6em; font-size: 14px; color: var(--subtle); }
     @media (max-width: 560px) { .kara .now { font-size: 17px; } .kara .next { font-size: 13px; } }
     .row .full { flex-basis: 100%; }
-    .beta { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 9px; font-size: 10px; font-weight: 700; letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }
+    /* A plain mark beside the label, not a control: no border or fill, smaller, raised like a superscript */
+    .beta { margin-left: 4px; font-size: 10px; font-weight: 600; color: var(--subtle); vertical-align: super; line-height: 1; cursor: default; }
     .lyrprog { gap: 4px; }
     .lyropts summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); }
     .lyropts .setrow { margin-top: 8px; }
@@ -421,8 +422,7 @@
             <p class="hint" id="singHint" data-i18n="sing.hint">ヘッドホンを使ってください。スピーカーだと、マイクが曲の音も拾います。</p>
           </div>
           <div class="row" id="lyrRow">
-            <span class="label" data-i18n="lyr.label">歌詞</span>
-            <span class="beta" data-i18n="lyr.beta" data-i18n-attr="title:lyr.betaTip" title="改良中の機能です。認識には誤りがあります">ベータ</span>
+            <span class="label"><span data-i18n="lyr.label">歌詞</span><span class="beta" data-i18n="lyr.beta" data-i18n-attr="title:lyr.betaTip" title="改良中の機能です。認識には誤りがあります">ベータ</span></span>
             <button class="chip" id="lyrRun" type="button" data-i18n="lyr.run">歌詞を認識（AI）</button>
             <button class="chip" id="lyrPaste" type="button" data-i18n="lyr.paste">歌詞を貼り付け</button>
             <button class="chip" id="lyrShow" type="button" aria-pressed="true" data-i18n="lyr.show">表示</button>
