@@ -16,14 +16,14 @@
 // in manifest.json (none: the lyrics button says the recognition is not available). The files are not committed
 // (.gitignore: models/).
 //
-// Usage: node scripts/fetch-whisper.mjs [--only base,small] [--from <dir>] [--force] [--check] [--strict]
+// Usage: node scripts/fetch-whisper.mjs [--only small,turbocpu] [--from <dir>] [--force] [--check] [--strict]
 //   --only    fetch only these models (ids below); also the environment variable WHISPER_MODELS
 //   --from    use local copies instead of downloading: <dir>/<id>/ holds the repo's files (the tests use this)
 //   --force   replace files that are already there
 //   --check   do not write; exit 1 if manifest.json is missing or a part is missing or larger than 25 MiB
 //   --strict  exit 1 when a model cannot be fetched
 //
-// If you change a model or a dtype, change the folder to whisper-v2 here, in whisper.js (MODEL_DIR, MODEL_CACHE),
+// If you change a model or a dtype, change the folder to whisper-v3 here, in whisper.js (MODEL_DIR, MODEL_CACHE),
 // index.html (WHISPER_DIR) and sw.js (KEEP), so browsers that kept the old files download the new ones.
 
 import { createReadStream, createWriteStream } from "node:fs";
