@@ -125,19 +125,20 @@ if (res.g > 500 && res.g > res.r) ok("on pitch: green on the roll (" + res.g + "
 }
 if (SHOTS) await page.screenshot({ path: join(SHOTS, "3-results.png"), fullPage: true });
 
-// Delay correction and "Measure the delay" are on the results (not in the settings): a change moves the take
+// Delay correction: above "My vocal range" (not on the results, not in the settings), "Measure the delay" first,
+// then the slider. A change moves the take
 // (the line drawn on the roll); back to the value it was sung with restores it.
 const setDelay = (v) => page.evaluate((v) => { const r = document.querySelector("#latency"); r.value = v; r.dispatchEvent(new Event("input")); }, v);
 const rollPx = () => page.evaluate(() => document.querySelector("#roll").toDataURL());
 const delay0 = Number(await page.inputValue("#latency"));
 const px0 = await rollPx();
 await setDelay(500);
-const moved = await page.evaluate(() => ({ val: document.querySelector("#latencyVal").textContent, inSettings: !!document.querySelector("#setDlg #latency, #setDlg #calibBtn"), calibHere: !!document.querySelector("#results #calibBtn") }));
+const moved = await page.evaluate(() => ({ val: document.querySelector("#latencyVal").textContent, inSettings: !!document.querySelector("#setDlg #latency, #setDlg #calibBtn"), calibHere: (() => { const c = document.querySelector("#calibBtn"), l = document.querySelector("#latency"), r = document.querySelector("#rangeBtn"); return !c.closest("#results") && !!(c.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(l.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); })() }));
 const pxMoved = await rollPx();
 await setDelay(delay0);
 const pxBack = await rollPx();
-if (moved.val === "500 ms" && !moved.inSettings && moved.calibHere && pxMoved !== px0 && pxBack === px0) ok(`delay correction on the results: ${delay0} → 500 ms: line moved, back: same`);
-else fail("delay correction on the results: " + JSON.stringify({ delay0, moved, lineMoved: pxMoved !== px0, lineBack: pxBack === px0 }));
+if (moved.val === "500 ms" && !moved.inSettings && moved.calibHere && pxMoved !== px0 && pxBack === px0) ok(`delay correction above My vocal range: ${delay0} → 500 ms: line moved, back: same`);
+else fail("delay correction: " + JSON.stringify({ delay0, moved, lineMoved: pxMoved !== px0, lineBack: pxBack === px0 }));
 
 // Review: plays with your recording (no compare / WAV buttons); "Delete the recording" sits in the sing row
 await page.click("#playBtn");

@@ -25,6 +25,7 @@ export default {
   <li><a href="#sing">Singing</a></li>
   <li><a href="#results">Looking back</a></li>
   <li><a href="#practice">Vocal volume and key</a></li>
+  <li><a href="#delay">Delay correction (device and headphones)</a></li>
   <li><a href="#range">Finding your key (optional)</a></li>
   <li><a href="#settings">Settings: how strict, microphone</a></li>
   <li><a href="#phone">On a phone or tablet</a></li>
@@ -71,7 +72,7 @@ export default {
 
 <h2 id="sing">Singing</h2>
 <ol>
-  <li><b>Put on headphones.</b> With a speaker, the microphone hears the song too, and the original singer's voice gets mixed into your line. Wired headphones are best; Bluetooth headphones add a delay (see “Delay correction” in <a href="#results">Looking back</a>).</li>
+  <li><b>Put on headphones.</b> With a speaker, the microphone hears the song too, and the original singer's voice gets mixed into your line. Wired headphones are best; Bluetooth headphones add a delay (see <a href="#delay">Delay correction</a>).</li>
   <li><b>Press “Sing”.</b> The first time, the browser asks to use the microphone: allow it. The song starts from where it is.</li>
   <li><b>Sing along.</b> Your line appears as you sing.</li>
   <li><b>Press “Stop singing”</b> (or pause, or let the song end) to see how you sang.</li>
@@ -80,13 +81,12 @@ export default {
 
 <h2 id="results">Looking back</h2>
 <figure class="shot">
-  ${img("en", "results", "How you sang: the delay correction slider with “Measure the delay”, and “Save (MP3)” with a note that the MP3 is for personal use only.")}
+  ${img("en", "results", "How you sang: “Save (MP3)” with a note that the MP3 is for personal use only.")}
   <figcaption>After singing the demo song (a take of the demo song is not kept on this device).</figcaption>
 </figure>
 <ul>
   <li><b>Your line stays</b> over the melody, with the bars you sang on pitch filled in green, so you can scroll back and see where you went flat or sharp. To sing a part again, scroll or seek there and press “Sing”.</li>
   <li><b>Listen again</b> – while the results are open, ▶ plays your recording with the song, and a “My voice” slider appears under “Vocal” and “Accompaniment”, so you can set each volume and mute each one. The vocal and accompaniment stay as you set them for singing: if you sang with the vocal muted, you hear your voice in its place; turn it on to hear both. The same buttons are used the next time you sing.</li>
-  <li><b>Delay correction</b> – every device takes a moment to play the sound and to hear the microphone (Bluetooth headphones much more), and the app subtracts this delay. If your line sits to the right of the grey bars even though you sang in time (your voice sounds behind the accompaniment), make the value larger; if to the left, smaller. Your line, the green bars, what you hear, and the saved files move with it, and your next takes use the new value too. To measure it instead, press <b>“Measure the delay”</b> with your headphones on and say “ta” with each of the 8 beeps.</li>
   <li><b>Your last take is kept</b> on this device with the song, by itself, and opens with the song next time: your line and your voice are there right away. Only the last take of each song is kept: singing again replaces it. <b>“Delete the recording”</b> at the right end of the “Sing” row deletes it (the song stays).</li>
   <li><b>Save (MP3)</b> saves the mix you hear as one MP3 file (192 kbps): the vocal, the accompaniment and your voice at their volumes and mutes, in the key and tempo you hear. It covers the whole song. Mute “My voice” to save just the song in your key and tempo.</li>
 </ul>
@@ -102,6 +102,13 @@ export default {
   <li><b>Key</b> – − / + moves the whole song down or up a semitone at a time, up to 6, without changing the tempo. The grey bars move with it. On the results, your recorded voice moves with it too, so you can hear a take in another key (a change of more than 2 or 3 semitones may make your voice sound a little processed). It takes a few seconds to prepare.</li>
   <li><b>Tempo</b> – the slider makes the song slower or faster from 50% to 150% in 1% steps, and − / + by 5%, without changing the key; double-tap the slider for 100%. It is prepared a moment after you stop moving it (the progress is shown under it, as for the key). Learn a fast passage at 80%, then bring it back to 100%. The bars and the beat lines stay with the song. It cannot be changed while you sing. On the results, your recorded voice follows the tempo too (after a few seconds to prepare), so you can listen to a take sung at 80% at 100%, and “Save (MP3)” saves it at the tempo you hear.</li>
 </ul>
+
+<h2 id="delay">Delay correction (device and headphones)</h2>
+<p>Every device takes a moment to play the song and to hear the microphone, and Bluetooth headphones much more. The app subtracts this delay so that your line sits on the melody. It depends on your device and headphones, not on the song, so it is in the song panel, above “My vocal range”, and is kept for every song.</p>
+<ol>
+  <li><b>Press “Measure the delay”</b> with the headphones you sing with, and say “ta” in time with each of the 8 beeps. Measure again when you change headphones.</li>
+  <li><b>Fine-tune by hand if needed.</b> If, after singing, your line sits to the right of the grey bars even though you sang in time (your voice sounds behind the accompaniment), move the slider under the button to a larger value; if to the left, smaller. The take on screen (your line, the green bars, what you hear, and the saved files) moves with it, and your next takes use the new value too.</li>
+</ol>
 
 <h2 id="range">Finding your key (optional)</h2>
 <p>If a song feels too high or too low, measure your vocal range once (“Measure my range” in the song panel, or ⚙ → “My vocal range”). You do not need it to practice.</p>
@@ -147,6 +154,7 @@ export default {
   <li><a href="#sing">歌う</a></li>
   <li><a href="#results">答え合わせ</a></li>
   <li><a href="#practice">ボーカルの音量とキー</a></li>
+  <li><a href="#delay">遅延の補正（端末とヘッドホン）</a></li>
   <li><a href="#range">自分に合うキーを探す（任意）</a></li>
   <li><a href="#settings">設定：判定の厳しさ・マイク</a></li>
   <li><a href="#phone">スマホ・タブレットで使う</a></li>
@@ -193,7 +201,7 @@ export default {
 
 <h2 id="sing">歌う</h2>
 <ol>
-  <li><b>ヘッドホンをつけます。</b>スピーカーだとマイクが曲の音も拾い、原曲の歌手の声があなたの線に混ざります。有線のヘッドホンがおすすめです。Bluetooth のヘッドホンでは遅れが出ます（<a href="#results">答え合わせ</a>の「遅延の補正」で合わせられます）。</li>
+  <li><b>ヘッドホンをつけます。</b>スピーカーだとマイクが曲の音も拾い、原曲の歌手の声があなたの線に混ざります。有線のヘッドホンがおすすめです。Bluetooth のヘッドホンでは遅れが出ます（<a href="#delay">遅延の補正</a>で合わせられます）。</li>
   <li><b>「歌う」を押します。</b>初回はブラウザがマイクの使用を確認するので、許可してください。曲がいまの位置から始まります。</li>
   <li><b>一緒に歌います。</b>歌うとあなたの線が描かれます。</li>
   <li><b>「歌うのをやめる」を押す</b>（一時停止する、曲が終わる、でも同じ）と答え合わせが出ます。</li>
@@ -202,13 +210,12 @@ export default {
 
 <h2 id="results">答え合わせ</h2>
 <figure class="shot">
-  ${img("ja", "results", "答え合わせの画面。遅延の補正のスライダーと「遅延を測る」、「保存（MP3）」のボタンと、MP3 は個人の練習用だけという注意書き。")}
+  ${img("ja", "results", "答え合わせの画面。「保存（MP3）」のボタンと、MP3 は個人の練習用だけという注意書き。")}
   <figcaption>デモ曲を歌ったあと（デモ曲の録音は端末に残りません）。</figcaption>
 </figure>
 <ul>
   <li><b>自分の線が残ります</b>。メロディに重なったまま、音程が合っていたバーは緑に塗られているので、戻って見れば、どこで高すぎたか・低すぎたかがわかります。歌い直すときは、そこまでスクロールかシークして「歌う」を押します。</li>
   <li><b>聴き直す</b> ― 答え合わせを開いている間は、▶ で録音した自分の声が曲と一緒に流れ、「ボーカル」「伴奏」の下に「自分の声」のスライダーが出て、それぞれの音量とミュートを別々に変えられます。ボーカル・伴奏は歌ったときの設定のままです。ボーカルをミュートして歌ったなら自分の声がその代わりに聞こえ、オンにすると重ねて聴けます。ここで変えた設定は次に歌うときにもそのまま使います。</li>
-  <li><b>遅延の補正</b> ― どの端末でも、音を出すのとマイクで聞くのに少し時間がかかり（Bluetooth のヘッドホンではずっと長くなります）、アプリはこの遅れを差し引いて線を描きます。合わせて歌ったのに線がグレーのバーより右にある（声が伴奏より遅れて聞こえる）ときは値を大きく、左にあるときは小さくします。線・緑のバー・聞こえる音・保存するファイルが一緒に動き、次に歌うときもこの値を使います。<b>「遅延を測る」</b>を押し、ヘッドホンをつけて8回の「ピッ」に合わせて「タッ」と声を出せば、測って合わせることもできます。</li>
   <li><b>直前の録音は自動で残ります</b>（曲と一緒にこの端末に保存）。次にその曲を開くと一緒に開き、線を見たり聴き直したりできます。残るのは各曲の直前の1回分だけで、もう一度歌うと置き換わります。「歌う」の列の右端の<b>「録音を削除」</b>で消せます（曲は残ります）。</li>
   <li><b>保存（MP3）</b>で、聞こえているとおりのミックス（ボーカル・伴奏・自分の声の音量とミュート、キーとテンポのとおり）を 1 つの MP3 ファイル（192 kbps）にします。保存するのは曲の全体です。「自分の声」をミュートすれば、選んだキー・テンポの曲だけを保存できます。</li>
 </ul>
@@ -224,6 +231,13 @@ export default {
   <li><b>キー</b> ― − / ＋ で、テンポを変えずに曲全体を半音ずつ、最大6半音まで上げ下げします。グレーのバーも一緒に動きます。答え合わせでは録音した自分の声も一緒に変わるので、別のキーで聴き直せます（2〜3 半音より大きく変えると、声が少し加工された感じになることがあります）。準備に数秒かかります。</li>
   <li><b>テンポ</b> ― スライダーで 1% ずつ、− / ＋ で 5% ずつ、キーを変えずに曲を 50%〜150% の間で遅く・速くします。スライダーをダブルタップすると 100% に戻ります。動かし終えて少しすると準備が始まり、その下に進み具合が出ます（キーを変えたときも同じ場所に出ます）。速いところは 80% で覚えてから 100% に戻す、という使い方ができます。バーと拍の線も曲と一緒に動きます。歌っている間は変えられません。答え合わせでは録音した自分の声もテンポに合わせて変わるので（準備に数秒かかります）、80% で歌った録音を 100% で聴き直すこともできます。「保存（MP3）」も聞こえているテンポで保存します。</li>
 </ul>
+
+<h2 id="delay">遅延の補正（端末とヘッドホン）</h2>
+<p>どの端末でも、曲を鳴らすのとマイクで聞くのに少し時間がかかり、Bluetooth のヘッドホンではずっと長くなります。アプリはこの遅れを差し引いて、線をメロディに重ねます。遅れは曲ではなく端末とヘッドホンで決まるので、曲の欄の「マイ音域」の上にあり、どの曲でも同じ値を使います。</p>
+<ol>
+  <li><b>「遅延を測る」を押します。</b>歌うときのヘッドホンをつけて、8回鳴る「ピッ」に合わせて「タッ」と声を出します。ヘッドホンを替えたら測り直してください。</li>
+  <li><b>必要なら手で微調整します。</b>合わせて歌ったのに、歌ったあとの線がグレーのバーより右にある（声が伴奏より遅れて聞こえる）ときは、ボタンの下のスライダーを大きく、左にあるときは小さくします。画面の録音（線・緑のバー・聞こえる音・保存するファイル）が一緒に動き、次に歌うときもこの値を使います。</li>
+</ol>
 
 <h2 id="range">自分に合うキーを探す（任意）</h2>
 <p>高すぎる・低すぎると感じる曲があれば、一度だけ音域を測っておきましょう（曲の欄の「音域を測って…」か、⚙ →「マイ音域」）。練習に必須ではありません。</p>

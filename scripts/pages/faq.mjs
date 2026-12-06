@@ -48,7 +48,7 @@ const EN = [
   },
   {
     q: "My line is drawn later than the melody.",
-    a: "Every device takes a little time to play sound and to hear the microphone; Bluetooth headphones take more. After you sing, move “Delay correction” on the results until your line sits on the melody (your line, the green bars, and what you hear move with it, and your next takes use it too), or press “Measure the delay” there and say “ta” with each beep.",
+    a: "Every device takes a little time to play sound and to hear the microphone; Bluetooth headphones take more. It depends on your device and headphones, not on the song: press “Measure the delay” (in the song panel, above “My vocal range”) with your headphones on and say “ta” with each beep, and measure again when you change headphones. To fine-tune, move the slider under the button after you sing until your line sits on the melody (the take on screen moves with it, and your next takes use it too).",
   },
   {
     q: "The grey line is missing or wrong in some places.",
@@ -128,7 +128,7 @@ const JA = [
   },
   {
     q: "自分の線がメロディより遅れて描かれます。",
-    a: "どの端末でも、音を出すのとマイクで聞くのに少し時間がかかり、Bluetooth のヘッドホンではさらに遅れます。歌ったあと、答え合わせの「遅延の補正」を線がメロディに重なるまで動かすか（線・緑のバー・聞こえる音も一緒に動き、次に歌うときもこの値を使います）、そこにある「遅延を測る」を押して「ピッ」に合わせて「タッ」と声を出してください。",
+    a: "どの端末でも、音を出すのとマイクで聞くのに少し時間がかかり、Bluetooth のヘッドホンではさらに遅れます。遅れは曲ではなく端末とヘッドホンで決まります。曲の欄の「マイ音域」の上にある「遅延を測る」を、ヘッドホンをつけて押し、「ピッ」に合わせて「タッ」と声を出してください。ヘッドホンを替えたら測り直します。微調整は、歌ったあとにボタンの下のスライダーを線がメロディに重なるまで動かします（画面の録音も一緒に動き、次に歌うときもこの値を使います）。",
   },
   {
     q: "グレーの線がないところや、おかしいところがあります。",
