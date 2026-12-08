@@ -48,7 +48,7 @@ export default {
 </ol>
 <p>The bar shows how far it is and about how long is left. On a recent computer a 4-minute song is usually ready in a minute or two; a phone takes longer. Keep the screen on until it finishes.</p>
 <p><b>The first time</b>, the browser downloads the AI model (about ${MODEL_MB} MB) and the engine that runs it (about ${ENGINE_MB.cpu} MB, or ${ENGINE_MB.gpu} MB when the GPU is used): about ${FIRST_MB} MB in all, only once. On a phone or tablet the app asks before it starts, so you can wait for Wi-Fi.</p>
-<p>Every song you load is kept on this device (the last ${KEEP_SONGS}). Under <b>“Recent songs”</b>, tap one and it opens at once, with no separation and even offline. Choosing the same file again also opens the saved copy.</p>
+<p>Every song you load is kept on this device (the last ${KEEP_SONGS}). Under <b>“Recent songs”</b>, tap one and it opens at once, with no separation. Choosing the same file again also opens the saved copy.</p>
 <div class="note"><p>The app only opens files on your device. It does not take songs from YouTube or streaming services. Use songs you bought or recorded, for your own practice.</p></div>
 
 <h2 id="roll">Reading the melody line</h2>
@@ -131,7 +131,7 @@ export default {
 <p><b>Microphone:</b> noise suppression, echo cancellation, and automatic gain are off by default, because they can cut or change parts of the voice and make the pitch harder to follow. Turn on echo cancellation only if you must use a speaker.</p>
 
 <h2 id="phone">On a phone or tablet</h2>
-<p>Everything works on a phone, in one column: after a song is loaded, the screen scrolls to the melody line. Loading a new song takes longer than on a computer; keep the screen on until it is ready. On iPhone and iPad, the sound plays even with the silent switch on. The app can be added to the home screen and then works offline.</p>
+<p>Everything works on a phone, in one column: after a song is loaded, the screen scrolls to the melody line. Loading a new song takes longer than on a computer; keep the screen on until it is ready. On iPhone and iPad, the sound plays even with the silent switch on. The app can be added to the home screen.</p>
 
 <h2 id="data">What is kept on your device</h2>
 <p>The AI model, the songs you loaded (the separated vocals and accompaniment and the melody line), your last take of each song, your vocal range if you measured it, and your settings. Nothing is uploaded. Delete them with ⚙ → “Delete saved songs”, ⚙ → “Delete the AI model”, and “Delete” in “My vocal range”. See the <a href="../privacy/">privacy policy</a>.</p>
@@ -176,7 +176,7 @@ export default {
 </ol>
 <p>バーに進み具合と残り時間の目安が出ます。最近のパソコンなら4分の曲でたいてい1〜2分、スマホではもっとかかります。終わるまで画面をつけたままにしてください。</p>
 <p><b>初回</b>は、ブラウザが AI モデル（約${MODEL_MB}MB）と、それを動かすエンジン（約${ENGINE_MB.cpu}MB、GPU を使う場合は約${ENGINE_MB.gpu}MB）、合わせて約${FIRST_MB}MBを一度だけダウンロードします。スマホやタブレットでは始める前に確認するので、Wi-Fi になるまで待つこともできます。</p>
-<p>読み込んだ曲はこの端末に保存されます（最近の${KEEP_SONGS}曲まで）。<b>「最近の曲」</b>からタップすると、分離なしで、オフラインでもすぐに開けます。同じファイルをもう一度選んだときも、保存したものを開きます。</p>
+<p>読み込んだ曲はこの端末に保存されます（最近の${KEEP_SONGS}曲まで）。<b>「最近の曲」</b>からタップすると、分離なしですぐに開けます。同じファイルをもう一度選んだときも、保存したものを開きます。</p>
 <div class="note"><p>このアプリが開けるのは端末にあるファイルだけです。YouTube やストリーミングサービスから曲を取り込む機能はありません。購入した曲や自分で録音した曲を、自分の練習に使ってください。</p></div>
 
 <h2 id="roll">メロディの線の見方</h2>
@@ -259,7 +259,7 @@ export default {
 <p><b>マイク：</b>ノイズ抑制・エコーキャンセル・自動音量調整は、最初はオフです。声の一部を消したり変えたりして、音程を追いにくくすることがあるためです。どうしてもスピーカーを使うときだけ、エコーキャンセルをオンにしてください。</p>
 
 <h2 id="phone">スマホ・タブレットで使う</h2>
-<p>スマホでもすべての機能が1列の画面で使えます。曲を読み込むと、メロディの線のところまで画面が動きます。新しい曲の読み込みはパソコンより時間がかかるので、終わるまで画面をつけたままにしてください。iPhone・iPad では、消音スイッチがオンでも音が出ます。ホーム画面に追加すると、オフラインでも使えます。</p>
+<p>スマホでもすべての機能が1列の画面で使えます。曲を読み込むと、メロディの線のところまで画面が動きます。新しい曲の読み込みはパソコンより時間がかかるので、終わるまで画面をつけたままにしてください。iPhone・iPad では、消音スイッチがオンでも音が出ます。ホーム画面に追加することもできます。</p>
 
 <h2 id="data">端末に保存されるもの</h2>
 <p>AI モデル、読み込んだ曲（分離したボーカルと伴奏、メロディの線）、各曲の直前の録音、測った場合はマイ音域、設定です。どれもアップロードしません。⚙ →「保存した曲を削除」、⚙ →「AIモデルを削除」、「マイ音域」の「削除」で消せます。<a href="../privacy/">プライバシーポリシー</a>もご覧ください。</p>

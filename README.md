@@ -18,7 +18,7 @@ A free karaoke practice app in the browser: load a song file you have, AI separa
 - **Lyrics (optional)**: “Recognize the lyrics (AI)” runs Whisper (Transformers.js) on the separated vocal in the browser and shows the words in a lane under the notes, timed to the singing (word starts snap to the note starts), with the current / next line in large type. “Paste the lyrics” fits the correct lyrics to the recognized timing (character alignment). Fix a word's text (tap) or timing (drag its edge), with undo. Kept per song on the device only: no export or sharing. / **歌詞（任意）**：分離したボーカルをブラウザ内の Whisper で認識し、音のバーの下に歌に合わせて表示（語の頭は音の始まりに吸着）。正しい歌詞を貼り付けると認識のタイミングに合わせて並べる。語の修正（タップ）・タイミングの調整（端のドラッグ）・元に戻す。端末内だけに保存し、書き出し・共有はなし。
 - **My vocal range (optional)**: measure the lowest / highest note (and falsetto), then each song suggests a key. / **マイ音域（任意）** と曲ごとのおすすめキー。
 - **Delay correction** for the device and headphones, in the song panel above My vocal range: “Measure the delay” first (beeps), then a slider to fine-tune by hand (the take's line moves with it). Settings: microphone options, judging strictness. / 遅延の補正は端末とヘッドホンのものなので「マイ音域」の上に（まず「遅延を測る」、その下に手動のスライダー。録音の線も一緒に動く）。設定はマイクと判定の厳しさ。
-- Songs are kept in IndexedDB (key: SHA-256 of the file), so they open at once and offline. PWA. English / Japanese. / 曲は IndexedDB に保存（次回はすぐに・オフラインでも）。PWA。日英。
+- Songs are kept in IndexedDB (key: SHA-256 of the file), so they open at once. PWA. English / Japanese. / 曲は IndexedDB に保存（次回はすぐに開ける）。PWA。日英。
 
 ### How it works / 仕組み
 

@@ -31,10 +31,6 @@ const EN = [
     a: "On a recent computer, a 4-minute song is usually ready in a minute or two; phones take longer. The bar shows about how long is left. A song you loaded before opens at once from “Recent songs”.",
   },
   {
-    q: "Does it work offline?",
-    a: `Yes, once the app and the AI model are on your device. The last ${KEEP_SONGS} songs you loaded are kept, so you can open and practice them offline. Loading a new song offline also works if the model was downloaded before.`,
-  },
-  {
     q: "I sing an octave lower than the singer. Is that wrong?",
     a: "No. Singing an octave lower or higher counts as on pitch. The app finds your octave in the first seconds you sing and draws your line next to the melody.",
   },
@@ -111,10 +107,6 @@ const JA = [
     a: "最近のパソコンなら、4分の曲でたいてい1〜2分です。スマホではもっとかかります。バーに残り時間の目安が出ます。一度読み込んだ曲は「最近の曲」からすぐに開けます。",
   },
   {
-    q: "オフラインでも使えますか？",
-    a: `はい。アプリと AI モデルが端末にあれば使えます。最近読み込んだ${KEEP_SONGS}曲までは保存されるので、オフラインでも開いて練習できます。モデルをダウンロード済みなら、オフラインで新しい曲を読み込むこともできます。`,
-  },
-  {
     q: "歌手より1オクターブ低く歌っています。間違いになりますか？",
     a: "なりません。1オクターブ下や上で歌っても正解として判定します。歌いはじめの数秒であなたのオクターブを判定し、メロディの隣に線を描きます。",
   },
@@ -170,20 +162,20 @@ export default {
   slug: "faq",
   faq: true,
   en: {
-    title: "Karaoke Trainer FAQ: Octaves, Headphones, Delay, Offline Use, and Privacy",
+    title: "Karaoke Trainer FAQ: Octaves, Headphones, Delay, and Privacy",
     heading: "Frequently asked questions",
     nav: "FAQ",
     description:
-      "Answers about Karaoke Trainer: is it free, are your song and voice uploaded, singing an octave lower, what the colours mean, headphones and delay, offline use, the suggested key, and the AI model.",
+      "Answers about Karaoke Trainer: is it free, are your song and voice uploaded, singing an octave lower, what the colours mean, headphones and delay, the suggested key, and the AI model.",
     faq: EN,
     body: () => `<p class="lead">Short answers to common questions. For step-by-step instructions, see the <a href="../guide/">guide</a>.</p>\n${list(EN)}`,
   },
   ja: {
-    title: "Karaoke Trainer のよくある質問：オクターブ・ヘッドホン・遅れ・オフライン・プライバシー",
+    title: "Karaoke Trainer のよくある質問：オクターブ・ヘッドホン・遅れ・プライバシー",
     heading: "よくある質問",
     nav: "よくある質問",
     description:
-      "Karaoke Trainer のよくある質問。無料か、曲や声はアップロードされるか、1オクターブ下で歌うと、線の色の意味、ヘッドホンと遅れ、オフライン、おすすめキー、AI モデルについて。",
+      "Karaoke Trainer のよくある質問。無料か、曲や声はアップロードされるか、1オクターブ下で歌うと、線の色の意味、ヘッドホンと遅れ、おすすめキー、AI モデルについて。",
     faq: JA,
     body: () => `<p class="lead">よくある質問への短い回答です。詳しい手順は<a href="../guide/">使い方ガイド</a>をご覧ください。</p>\n${list(JA)}`,
   },
