@@ -9,6 +9,7 @@ const strictRows = (names) =>
 
 export default {
   slug: "guide",
+  modified: "2026-12-08",
   en: {
     title: "How to Use Karaoke Trainer: Sing Along and See Your Pitch Over the Melody",
     heading: "How to use Karaoke Trainer",
@@ -134,7 +135,7 @@ export default {
 <p>Everything works on a phone, in one column: after a song is loaded, the screen scrolls to the melody line. Loading a new song takes longer than on a computer; keep the screen on until it is ready. On iPhone and iPad, the sound plays even with the silent switch on. The app can be added to the home screen.</p>
 
 <h2 id="data">What is kept on your device</h2>
-<p>The AI model, the songs you loaded (the separated vocals and accompaniment and the melody line), your last take of each song, your vocal range if you measured it, and your settings. Nothing is uploaded. Delete them with ⚙ → “Delete saved songs”, ⚙ → “Delete the AI model”, and “Delete” in “My vocal range”. See the <a href="../privacy/">privacy policy</a>.</p>
+<p>The AI model, the songs you loaded (the separated vocals and accompaniment and the melody line), your last take of each song, your vocal range if you measured it, and your settings. Nothing is uploaded. Delete them with ⚙ → “Delete saved songs”, ⚙ → “Delete the AI model”, and “Delete” in “My vocal range”. See the <a href="/privacy/#karaoketrainer">privacy policy</a>.</p>
 `,
   },
   ja: {
@@ -262,7 +263,7 @@ export default {
 <p>スマホでもすべての機能が1列の画面で使えます。曲を読み込むと、メロディの線のところまで画面が動きます。新しい曲の読み込みはパソコンより時間がかかるので、終わるまで画面をつけたままにしてください。iPhone・iPad では、消音スイッチがオンでも音が出ます。ホーム画面に追加することもできます。</p>
 
 <h2 id="data">端末に保存されるもの</h2>
-<p>AI モデル、読み込んだ曲（分離したボーカルと伴奏、メロディの線）、各曲の直前の録音、測った場合はマイ音域、設定です。どれもアップロードしません。⚙ →「保存した曲を削除」、⚙ →「AIモデルを削除」、「マイ音域」の「削除」で消せます。<a href="../privacy/">プライバシーポリシー</a>もご覧ください。</p>
+<p>AI モデル、読み込んだ曲（分離したボーカルと伴奏、メロディの線）、各曲の直前の録音、測った場合はマイ音域、設定です。どれもアップロードしません。⚙ →「保存した曲を削除」、⚙ →「AIモデルを削除」、「マイ音域」の「削除」で消せます。<a href="/ja/privacy/#karaoketrainer">プライバシーポリシー</a>もご覧ください。</p>
 `,
   },
 };

@@ -7,6 +7,25 @@ export const PUBLISHED = "2026-11-21";
 
 export const pagePath = (lang, slug) => APP_PATH[lang] + slug + "/";
 
+// One About page and one privacy policy cover every app on ktkwmr.com (ktkwmr/ktkwmr.com, scripts/pages/about.mjs and
+// privacy.mjs). What is particular to this app is in its app-notes.mjs, shown under #karaoketrainer.
+export const ABOUT_PATH = { en: "/about/", ja: "/ja/about/" };
+export const PRIVACY_PATH = { en: "/privacy/#karaoketrainer", ja: "/ja/privacy/#karaoketrainer" };
+const INFO_NAV = { en: ["About", "Privacy policy"], ja: ["運営者情報", "プライバシーポリシー"] };
+
+// Under the title of every article: who checked it, and when it last changed (`modified` of the page)
+const BYLINE = {
+  en: (date) => `Edited and checked by <a href="${ABOUT_PATH.en}">ktkwmr</a>, a software engineer who sings, plays guitar, and writes songs · Updated ${date}`,
+  ja: (date) => `編集・確認：<a href="${ABOUT_PATH.ja}">ktkwmr</a>（歌・ギター・作曲をするソフトウェアエンジニア） · 更新日：${date}`,
+};
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function byline(lang, page) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(page.modified || "")) throw new Error(`scripts/pages/${page.slug}.mjs: set modified to the date of the last change`);
+  const [y, m, d] = page.modified.split("-").map(Number);
+  const text = lang === "en" ? `${MONTHS[m - 1]} ${d}, ${y}` : lang === "ja" ? `${y}年${m}月${d}日` : `${y}년 ${m}월 ${d}일`;
+  return `      <p class="byline">${BYLINE[lang](`<time datetime="${page.modified}">${text}</time>`)}</p>\n`;
+}
+
 // A table that may be wider than a phone screen: edge shadows plus a hint shown on phones
 export const wideTable = (lang, table) =>
   `<p class="scroll-hint" aria-hidden="true">${lang === "ja" ? "表は横にスクロールできます →" : "Scroll the table sideways →"}</p>
@@ -82,6 +101,7 @@ const CSS = `
 
     main { max-width: 760px; margin: 0 auto; padding: 40px 16px 24px; }
     h1 { margin: 0 0 12px; font-size: 30px; line-height: 1.35; letter-spacing: -0.01em; }
+    .byline { margin: 0 0 20px; color: var(--subtle); font-size: 13px; line-height: 1.6; }
     .lead { margin: 0 0 32px; color: var(--muted); font-size: 17px; }
     h2 { margin: 48px 0 12px; padding-top: 8px; font-size: 22px; line-height: 1.4; }
     h3 { margin: 32px 0 8px; font-size: 18px; line-height: 1.5; }
@@ -168,7 +188,7 @@ const CSS = `
     }`;
 
 // pages: [{ slug, [lang]: { nav } }] in footer order
-export function renderPage({ lang, page, pages, infoPages = [], body, jsonLd }) {
+export function renderPage({ lang, page, pages, body, jsonLd }) {
   const ui = UI[lang];
   const t = page[lang];
   const otherLang = ui.other.lang;
@@ -232,7 +252,7 @@ ${JSON.stringify(jsonLd, null, 2).replace(/</g, "\\u003c").replace(/^/gm, "  ")}
   <main>
     <article>
       <h1>${escapeHtml(t.heading || t.title)}</h1>
-${body.trim()}
+${page.info ? "" : byline(lang, page)}${body.trim()}
     </article>
     <aside class="cta">
       <h2>${ui.cta}</h2>
@@ -250,7 +270,8 @@ ${nav}
       </nav>
 ` : ""}      <p class="meta">
         <span>${ui.footer}</span>
-${infoPages.map((p) => `        <a href="${pagePath(lang, p.slug)}"${p.slug === page.slug ? ' aria-current="page"' : ""}>${escapeHtml(p[lang].nav)}</a>`).join("\n")}
+        <a href="${ABOUT_PATH[lang]}">${INFO_NAV[lang][0]}</a>
+        <a href="${PRIVACY_PATH[lang]}">${INFO_NAV[lang][1]}</a>
         <a href="#" class="cookie-settings">${ui.cookies}</a>
         <a href="https://github.com/ktkwmr/KaraokeTrainer" rel="noopener">${ui.source}</a>
         <a href="https://github.com/ktkwmr/KaraokeTrainer/issues" rel="noopener">${ui.feedback}</a>
