@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { renderPage, ORIGIN, APP_PATH, PUBLISHED, pagePath } from "./pages/layout.mjs";
 
 // Articles, in footer order (also listed in index.html: intro.body, and the top page ktkwmr/ktkwmr.com)
-const PAGES = ["guide", "faq"];
+const PAGES = ["guide", "find-your-key", "faq"];
 // None: About and the privacy policy are ktkwmr.com/about/ and /privacy/ for every app (ktkwmr/ktkwmr.com)
 const INFO_PAGES = [];
 
