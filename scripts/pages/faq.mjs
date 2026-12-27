@@ -8,7 +8,7 @@ const EN = [
   { q: "Is Karaoke Trainer free?", a: "Yes. It is free, with no sign-up, no account, and no ads." },
   {
     q: "Are my song and my voice uploaded?",
-    a: 'No. The song is separated and analyzed in your browser, and your voice is analyzed and recorded in your browser. Nothing about either is sent anywhere. See the <a href="../privacy/">privacy policy</a>.',
+    a: 'No. The song is separated and analyzed in your browser, and your voice is analyzed and recorded in your browser. Nothing about either is sent anywhere. See the <a href="/privacy/#karaoketrainer">privacy policy</a>.',
   },
   {
     q: "Do I have to measure my vocal range?",
@@ -84,7 +84,7 @@ const JA = [
   { q: "無料ですか？", a: "はい。無料で、登録もアカウントも不要、広告もありません。" },
   {
     q: "曲や声はアップロードされますか？",
-    a: 'いいえ。曲の分離と解析も、声の解析と録音も、ブラウザの中だけで行います。どちらの情報もどこにも送りません。<a href="../privacy/">プライバシーポリシー</a>をご覧ください。',
+    a: 'いいえ。曲の分離と解析も、声の解析と録音も、ブラウザの中だけで行います。どちらの情報もどこにも送りません。<a href="/ja/privacy/#karaoketrainer">プライバシーポリシー</a>をご覧ください。',
   },
   {
     q: "音域を測らないと使えませんか？",
@@ -160,6 +160,7 @@ const list = (items) => `<dl class="faq">\n${items.map((x) => `  <dt>${x.q}</dt>
 
 export default {
   slug: "faq",
+  modified: "2026-12-08",
   faq: true,
   en: {
     title: "Karaoke Trainer FAQ: Octaves, Headphones, Delay, and Privacy",

@@ -37,7 +37,7 @@ Only if you choose “Accept all” in the cookie banner, Google Analytics (thro
 
 Cookie のバナーで「すべて同意」を選んだ場合に限り、Google アナリティクス（Cloudflare Zaraz 経由。Cloudflare のサーバーから IP アドレスの末尾を削って送信）でアプリの使われ方（見たページと時間、押したボタンと変えた設定、再生した時間、開いた曲の種類と長さ・分離の結果、歌った時間とキー・テンポ）を記録します。ファイル名・曲そのもの・あなたの声は送りません。選択はページ下の「Cookie の設定」から変えられます。
 
-Full policy / 詳しくは: https://ktkwmr.com/karaoketrainer/privacy/
+Full policy / 詳しくは: https://ktkwmr.com/privacy/#karaoketrainer
 
 ## Project structure / 構成
 
@@ -53,7 +53,7 @@ public/
     models/spleeter-2stems-v2/   # fetched in the build (scripts/fetch-model.mjs), not in Git
     models/whisper-v2/           # the lyrics models, fetched in the build (scripts/fetch-whisper.mjs), not in Git
     ja/index.html                # generated / 生成
-    guide/ faq/ about/ privacy/ ja/… sitemap.xml   # generated / 生成
+    guide/ faq/ ja/… sitemap.xml   # generated / 生成
     images/guide/                # screenshots (scripts/render-guide-images.mjs)
 scripts/
   fetch-model.mjs fetch-whisper.mjs build-ja.mjs build-pages.mjs pages/ update-third-party-licenses.mjs
