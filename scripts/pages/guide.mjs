@@ -9,7 +9,7 @@ const strictRows = (names) =>
 
 export default {
   slug: "guide",
-  modified: "2026-12-08",
+  modified: "2026-12-28",
   en: {
     title: "How to Use Karaoke Trainer: Sing Along and See Your Pitch Over the Melody",
     heading: "How to use Karaoke Trainer",
@@ -117,7 +117,7 @@ export default {
   <li>Then the <b>highest</b> note in your normal voice (not falsetto).</li>
   <li>Optionally, the highest note in <b>falsetto</b>.</li>
 </ol>
-<p>The range is shown on a keyboard and saved on this device. From then on, each song shows a suggestion next to the key, such as “Suggested for you: −3”. Tap it to use that key. The app compares the melody's range (its low and high notes, leaving out the lowest and highest 5% of the time so a stray note does not count) with your range, and picks the change that fits best; sometimes the best fit is the original key sung an octave lower or higher.</p>
+<p>The range is shown on a keyboard and saved on this device. From then on, each song shows a suggestion next to the key, such as “Suggested for you: −3”. Tap it to use that key. The app compares the melody's range (its low and high notes, leaving out the lowest and highest 5% of the time so a stray note does not count) with your range, and picks the change that fits best; sometimes the best fit is the original key sung an octave lower or higher. For how to choose a key in general, with examples, see <a href="/karaoketrainer/find-your-key/">How to find a key that suits your voice</a>.</p>
 
 <h2 id="settings">Settings: how strict, microphone</h2>
 <p>⚙ → <b>Settings</b>.</p>
@@ -245,7 +245,7 @@ export default {
   <li>次に、地声（裏声ではない声）で出せる<b>一番高い声</b>。</li>
   <li>任意で、<b>裏声</b>の一番高い声。</li>
 </ol>
-<p>音域は鍵盤の上に表示され、この端末に保存されます。以後、曲ごとにキーの横に「あなたへのおすすめ：−3」のような表示が出て、タップするとそのキーになります。メロディの音域（一瞬だけの外れた音を数えないよう、一番低い5%と一番高い5%の時間を除いた低い音と高い音）とあなたの音域を比べ、一番よく収まる移調量を選びます。原曲キーのまま1オクターブ下（上）で歌うのが一番合う、という結果になることもあります。</p>
+<p>音域は鍵盤の上に表示され、この端末に保存されます。以後、曲ごとにキーの横に「あなたへのおすすめ：−3」のような表示が出て、タップするとそのキーになります。メロディの音域（一瞬だけの外れた音を数えないよう、一番低い5%と一番高い5%の時間を除いた低い音と高い音）とあなたの音域を比べ、一番よく収まる移調量を選びます。原曲キーのまま1オクターブ下（上）で歌うのが一番合う、という結果になることもあります。キーの決め方の考え方と例は、<a href="/karaoketrainer/ja/find-your-key/">歌いやすいキーの見つけ方</a>にまとめています。</p>
 
 <h2 id="settings">設定：判定の厳しさ・マイク</h2>
 <p>⚙ →<b>「設定」</b>です。</p>
