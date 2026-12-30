@@ -36,6 +36,8 @@ await context.route(ORT_URL + "**", (route) => {
 await context.route(LAME_URL, (route) => route.fulfill({ status: 200, body: readFileSync(LAME_FILE), headers: { "content-type": "text/javascript", "access-control-allow-origin": "*", "cross-origin-resource-policy": "cross-origin" } }));
 // Cloudflare Zaraz (analytics) is there only on the real site: a stand-in that keeps the events (docs/analytics.md)
 await context.route("**/cdn-cgi/zaraz/i.js", (route) => route.fulfill({ status: 200, body: "window.__events = []; window.zaraz = { track(n, p) { window.__events.push([n, p]); }, showConsentModal() {} };", headers: { "content-type": "text/javascript" } }));
+// /more-apps.js (the third related link) belongs to the domain root (ktkwmr/ktkwmr.com), not to this app: an empty stand-in
+await context.route("**/more-apps.js", (route) => route.fulfill({ status: 200, body: "", headers: { "content-type": "text/javascript" } }));
 await context.route("https://static.cloudflareinsights.com/**", (route) => route.fulfill({ status: 200, body: "", headers: { "content-type": "text/javascript", "access-control-allow-origin": "*" } }));
 
 const errors = [];
