@@ -12,7 +12,7 @@ const KEEP = ["karaoketrainer-model-v2", "karaoketrainer-whisper-v2"];
 // never changes, so it is cached on first use and served from the cache, which makes it work offline.
 // Also add the host to connect-src in public/_headers. Leave empty when no CDN library is used.
 // Keep the version in sync with ORT_BASE in separator.js.
-const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/";
+const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
 const CDN = [
   // CPU (WebAssembly) build
   ORT + "ort.wasm.min.mjs", ORT + "ort-wasm-simd-threaded.mjs", ORT + "ort-wasm-simd-threaded.wasm",

@@ -17,7 +17,7 @@ import { join } from "node:path";
 
 const [BASE, AUDIO, ORT_DIR, SHOTS] = process.argv.slice(2);
 const APP = BASE + "/karaoketrainer/";
-const ORT_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/";
+const ORT_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
 const LAME_URL = "https://cdn.jsdelivr.net/npm/@breezystack/lamejs@1.2.7/dist/lamejs.js";
 const LAME_FILE = process.env.LAME_FILE || join(ORT_DIR, "../../@breezystack/lamejs/dist/lamejs.js");
 const fail = (msg) => { console.error("FAIL: " + msg); process.exitCode = 1; };

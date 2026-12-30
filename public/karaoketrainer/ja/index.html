@@ -1343,7 +1343,7 @@
       const MODEL_NAMES = ["vocals", "accompaniment"];
       let MODEL_MB = 75; // replaced by the real size from the model's manifest.json when it can be read
       // ONNX Runtime's WebAssembly file: CPU build / WebGPU build (used when the browser has WebGPU)
-      const ENGINE_MB = { cpu: 14, gpu: 27 };
+      const ENGINE_MB = { cpu: 15, gpu: 29 };
       const HAS_GPU = "gpu" in navigator;
       const LOW_MEM = /iP(hone|ad|od)|Android|Mobile/i.test(navigator.userAgent) ||
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ||
