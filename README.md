@@ -93,7 +93,7 @@ node scripts/test/make-test-song.mjs /tmp/audio && node scripts/test/serve.mjs 8
 ```
 
 ```bash
-npm i --no-save onnxruntime-web@1.30.0 playwright && node scripts/test/e2e.mjs http://localhost:8788 /tmp/audio node_modules/onnxruntime-web/dist
+npm i --no-save onnxruntime-web@1.31.1 playwright && node scripts/test/e2e.mjs http://localhost:8788 /tmp/audio node_modules/onnxruntime-web/dist
 ```
 
 Afterwards run `node scripts/fetch-model.mjs --force` to put the real model back. / 終わったら本物のモデルに戻す。
